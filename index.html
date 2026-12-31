@@ -1369,31 +1369,71 @@ window.addEventListener('hashchange', () => {
 })();
 </script>
 <script>
-/* 地图按需加载：首屏只渲染概览/专业/院校/解读；第一次进入地图时才下载 map.js 与 map-data.json */
+/* 地图加速：脚本与数据按内容版本缓存；首屏 paint 后利用空闲时间后台预取，点地图时已就绪则即时显示。
+   首次地图数据写入 localStorage，下次打开无需再走网络；版本变化自动换 key。 */
 (function(){
-  var loading = false;
+  var VER = '4288189f36';
+  var scriptUrl = 'assets/map.js?v=' + VER;
+  var dataUrl = 'assets/map-data.json?v=' + VER;
+  var storeKey = 'jsmap.data.' + VER;
+  var loading = false, prefetched = false;
+  function readCache(){ try { return localStorage.getItem(storeKey) || ''; } catch (e) { return ''; } }
+  function startData(){
+    if (window.__mapDataPromise) return window.__mapDataPromise;
+    var cached = readCache();
+    if (cached) {
+      window.__mapDataPromise = Promise.resolve(cached);
+      return window.__mapDataPromise;
+    }
+    window.__mapDataPromise = fetch(dataUrl, { cache: 'force-cache' })
+      .then(function(r){ return r.ok ? r.text() : ''; })
+      .then(function(t){
+        if (t) { try { localStorage.setItem(storeKey, t); } catch (e) {} }
+        return t;
+      }).catch(function(){ return ''; });
+    return window.__mapDataPromise;
+  }
+  function prefetchMapAssets(){
+    if (prefetched) return;
+    prefetched = true;
+    startData(); // 先拿数据（命中 localStorage 时为同步微任务，不产生网络请求）
+    if (!document.querySelector('link[data-map-prefetch]')) {
+      var l = document.createElement('link');
+      l.rel = 'prefetch';
+      l.as = 'script';
+      l.href = scriptUrl;
+      l.setAttribute('data-map-prefetch', '1');
+      document.head.appendChild(l);
+    }
+  }
   function loadMap(){
     if (window.__ensureJiangsuMap) { window.__ensureJiangsuMap(); return; }
+    startData();
     if (loading) return;
     loading = true;
-    // 与 map.js 并行下载地图数据，避免「先下脚本、再下数据」串联等待
-    if (!window.__mapDataPromise) {
-      window.__mapDataPromise = fetch('assets/map-data.json', { cache: 'force-cache' })
-        .then(function(r){ return r.ok ? r.text() : ''; }).catch(function(){ return ''; });
-    }
     var s = document.createElement('script');
-    s.src = 'assets/map.js';
+    s.src = scriptUrl;
     s.async = true;
     s.onerror = function(){ loading = false; };
     document.body.appendChild(s);
   }
   window.__loadJiangsuMap = loadMap;
+  window.__prefetchJiangsuMap = prefetchMapAssets;
   document.addEventListener('click', function(e){
     var t = e.target.closest && e.target.closest('[data-tab="map"]');
     if (t) loadMap();
   });
   window.addEventListener('hashchange', function(){ if (location.hash === '#map') loadMap(); });
   if (document.body.classList.contains('map-tab-active')) loadMap();
+  else {
+    // 首屏完成后再预取，不阻塞概览等内容显示；若浏览器支持空闲回调则优先等空闲
+    var kick = function(){
+      if ('requestIdleCallback' in window) requestIdleCallback(prefetchMapAssets, { timeout: 900 });
+      else setTimeout(prefetchMapAssets, 120);
+    };
+    if (document.readyState === 'complete') kick();
+    else window.addEventListener('load', kick, { once: true });
+  }
 })();
 </script>
 </body>
