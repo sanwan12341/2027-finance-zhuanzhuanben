@@ -385,6 +385,8 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   --map-card-bg:rgba(255,255,255,.86); --map-card-border:rgba(255,255,255,.9); --map-card-shadow:0 18px 44px rgba(25,54,88,.22),0 2px 8px rgba(15,23,42,.08);
   --map-suggest-bg:#ffffff; --map-attribution:rgba(51,65,85,.62); --map-shadow:rgba(43,76,112,.22);
   --map-compass:rgba(53,91,134,.55);
+  --map-schools-bg:rgba(249,251,255,.86); --map-school-item-active:rgba(10,124,255,.10); --map-school-pin-bg:rgba(10,124,255,.11);
+  --map-schools-shadow:18px 0 44px rgba(25,54,88,.18); --map-school-scrim:rgba(15,23,42,.30);
   color:var(--label); font-family:var(--font);
 }
 @media (prefers-color-scheme:dark){
@@ -400,10 +402,12 @@ details.acc .acc-body p:last-child{margin-bottom:0}
     --map-card-bg:rgba(20,29,42,.9); --map-card-border:rgba(255,255,255,.12); --map-card-shadow:0 18px 44px rgba(0,0,0,.48),0 2px 8px rgba(0,0,0,.3);
     --map-suggest-bg:#1b2534; --map-attribution:rgba(203,213,225,.6); --map-shadow:rgba(0,0,0,.42);
     --map-compass:rgba(155,181,212,.6);
+    --map-schools-bg:rgba(12,23,38,.9); --map-school-item-active:rgba(61,155,255,.15); --map-school-pin-bg:rgba(61,155,255,.17);
+    --map-schools-shadow:18px 0 44px rgba(0,0,0,.46); --map-school-scrim:rgba(0,0,0,.52);
   }
 }
 
-.map-panel{display:none;flex-direction:column;min-height:0;overflow:hidden;position:relative;
+.map-panel{display:none;flex-direction:row;min-height:0;overflow:hidden;position:relative;
   background:
     radial-gradient(120% 70% at 18% 0%,var(--map-canvas-glow) 0%,transparent 62%),
     radial-gradient(90% 70% at 100% 100%,rgba(120,190,235,.18) 0%,transparent 60%),
@@ -599,10 +603,44 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .map-btn--quiet:hover{background:var(--fill)}
 .map-btn svg{width:13px;height:13px;stroke-width:2.3}
 
+/* ---------- 地图页左栏：院校名录 ---------- */
+.map-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
+.map-schools{display:none}
+.map-schools-scrim{display:none}
+.map-schools-toggle{display:none}
+.map-schools__head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 22px) 18px 12px}
+.map-schools__title{min-width:0}
+.map-schools__eyebrow{margin:0 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.10em;color:var(--accent-text)}
+.map-schools h3{margin:0;font-size:1.125rem;line-height:1.5rem;font-weight:700;letter-spacing:-.015em;color:var(--label)}
+.map-schools__sub{margin:6px 0 0;font-size:12px;line-height:1.1rem;color:var(--label-2)}
+.map-schools__close{display:none;flex:none;width:34px;height:34px;border:0;border-radius:50%;padding:0;background:var(--fill-2);color:var(--label-2);cursor:pointer;place-items:center;transition:background .15s ease,transform .12s ease}
+.map-schools__close:hover{background:var(--fill);color:var(--label)}
+.map-schools__close:active{transform:scale(.92)}
+.map-schools__close svg{width:15px;height:15px;display:block;stroke-width:2}
+.map-schools__list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 10px 12px;scrollbar-width:thin}
+.map-school-item{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border:0;border-radius:14px;background:transparent;color:var(--label);font:inherit;text-align:left;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;transition:background .18s ease,transform .15s ease}
+.map-school-item:hover{background:var(--fill-2)}
+.map-school-item:active{transform:scale(.985)}
+.map-school-item:focus-visible{outline:2.5px solid var(--accent);outline-offset:-2px}
+.map-school-item.is-active{background:var(--map-school-item-active)}
+.map-school-item.is-active::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.map-school-item__pin{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--map-school);background:var(--map-school-pin-bg);transition:background .18s ease,color .18s ease}
+.map-school-item__pin svg{width:16px;height:16px;display:block}
+.map-school-item.is-active .map-school-item__pin{background:var(--map-school);color:#fff}
+.map-school-item__txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.map-school-item__name{font-size:13.5px;font-weight:600;line-height:1.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-school-item.is-active .map-school-item__name{color:var(--accent-text)}
+.map-school-item__meta{font-size:11.5px;line-height:1rem;color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-school-item__score{flex:none;font-size:11.5px;font-weight:700;line-height:1rem;color:var(--accent-text);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.map-schools__foot{flex:none;padding:10px 16px calc(env(safe-area-inset-bottom) + 14px);border-top:.5px solid var(--map-hairline);font-size:11px;line-height:1.05rem;color:var(--label-2)}
+
 /* ---------- 宽屏：地图是侧栏「概览 / 专业 / 院校 / 解读」之后的第五个页面 ---------- */
 @media (min-width:900px){
   body.map-tab-active{overflow:hidden;padding-bottom:0}
   body.map-tab-active .map-panel{display:flex;position:relative;width:100%;height:100vh;height:100dvh;z-index:1}
+  body.map-tab-active .map-schools{display:flex;flex-direction:column;flex:none;width:clamp(240px,21vw,300px);min-height:0;position:relative;z-index:2;background:var(--map-schools-bg);border-right:.5px solid var(--map-hairline);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%)}
+  .map-schools__list::-webkit-scrollbar{width:6px}
+  .map-schools__list::-webkit-scrollbar-thumb{background:var(--fill);border-radius:3px}
   .map-head{padding:24px clamp(20px,3vw,36px) 12px}
   .map-heading{justify-content:flex-start;gap:14px}
   .map-title{font-size:1.625rem;line-height:2rem}
@@ -615,11 +653,12 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   .map-fade{height:72px}
   .map-attribution{left:clamp(20px,3vw,36px);bottom:12px;max-width:calc(100% - 48px)}
 }
-@media (min-width:1120px){
-  .map-head{display:grid;grid-template-columns:minmax(230px,1fr) minmax(300px,560px);grid-template-areas:"heading search" "chips chips";align-items:center;column-gap:28px;row-gap:0}
+@media (min-width:1280px){
+  .map-head{display:grid;grid-template-columns:minmax(280px,1fr) minmax(300px,480px);grid-template-areas:"heading search" "chips chips";align-items:center;column-gap:28px;row-gap:0}
   .map-heading{grid-area:heading}
   .map-search{grid-area:search;justify-self:end;width:100%;max-width:none;margin-top:0}
   .map-chips{grid-area:chips;margin-top:12px}
+  .map-sub{white-space:nowrap}
 }
 @media (min-width:640px){
   .map-suggest{max-height:min(460px,56vh)}
@@ -637,6 +676,19 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   .map-fade{height:100px}
   .map-hint{left:12px;top:12px}
   #mapSvg{height:calc(100% + 16px)}
+  .map-compass{display:none}
+  .map-schools-toggle{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px 0 10px;border-radius:999px;border:.5px solid var(--map-glass-border);background:var(--map-field-bg);color:var(--label);font:600 13px/1 var(--font);cursor:pointer;box-shadow:0 2px 8px rgba(36,73,112,.07);flex:none;-webkit-tap-highlight-color:transparent;transition:background .18s ease,transform .12s ease}
+  .map-schools-toggle:active{transform:scale(.95)}
+  .map-schools-toggle svg{width:16px;height:16px;display:block;color:var(--accent-text);flex:none}
+  .map-schools-toggle b{font-weight:700;font-size:11.5px;color:var(--label-2);font-variant-numeric:tabular-nums}
+  .map-schools{display:flex;flex-direction:column;position:absolute;left:0;top:0;bottom:0;width:min(82vw,320px);max-width:320px;z-index:16;overflow:hidden;background:var(--map-schools-bg);border-radius:0 22px 22px 0;border-right:.5px solid var(--map-glass-border);box-shadow:var(--map-schools-shadow);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);transform:translateX(-104%);pointer-events:none;will-change:transform;transition:transform .34s cubic-bezier(.32,.72,0,1)}
+  .map-panel.is-schools-open .map-schools{transform:translateX(0);pointer-events:auto}
+  .map-schools-scrim{display:block;position:absolute;inset:0;z-index:15;border:0;padding:0;background:var(--map-school-scrim);opacity:0;pointer-events:none;cursor:pointer;transition:opacity .28s ease;-webkit-tap-highlight-color:transparent}
+  .map-panel.is-schools-open .map-schools-scrim{opacity:1;pointer-events:auto}
+  .map-schools__head{padding:calc(env(safe-area-inset-top) + 22px) 16px 12px 20px}
+  .map-schools__close{display:grid}
+  .map-schools__list{padding-bottom:calc(env(safe-area-inset-bottom) + 88px)}
+  .map-schools__foot{display:none}
 }
 @media (max-width:520px){
   .map-suggest__keys{display:none}
@@ -646,7 +698,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){
   .map-card,.map-suggest,.map-panel{animation:none}
   .map-halo{animation:none;opacity:.7;transform:none}
-  .map-marker__inner,.map-cluster__inner,.map-area,.map-rail,.map-chip,.map-hint{transition:none}
+  .map-marker__inner,.map-cluster__inner,.map-area,.map-rail,.map-chip,.map-hint,.map-schools,.map-schools-scrim,.map-school-item{transition:none}
 }
 @media (prefers-contrast:more){
   .map-panel{--map-border:rgba(60,60,67,.7)}
@@ -687,8 +739,24 @@ details.acc .acc-body p:last-child{margin-bottom:0}
     <section class="screen" id="screen-majors" data-screen="majors" aria-labelledby="h-majors"></section>
     <section class="screen" id="screen-schools" data-screen="schools" aria-labelledby="h-schools"></section>
     <section class="screen" id="screen-method" data-screen="method" aria-labelledby="h-method"></section>
-    <!-- 江苏升学认知地图：侧栏「解读」之后的第五个导航页；手机端为底部标签栏最后一项，全屏展示 -->
+    <!-- 江苏升学认知地图：侧栏「解读」之后的第五个导航页。桌面左栏为院校名录、右侧大地图为地图主体；手机端名录收进抽屉。 -->
 <div class="map-panel" id="mapPanel" role="region" aria-label="江苏升学认知地图">
+  <aside class="map-schools" id="mapSchools" aria-label="院校名录">
+    <header class="map-schools__head">
+      <div class="map-schools__title">
+        <p class="map-schools__eyebrow">院校名录 · SCHOOLS</p>
+        <h3>选择院校，地图直达</h3>
+        <p class="map-schools__sub">31 所院校 · 点击任意一所定位</p>
+      </div>
+      <button class="map-schools__close" type="button" data-map-action="close-schools" aria-label="关闭院校名录">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="map-schools__list" id="mapSchoolsList" role="group" aria-label="31 所院校"></div>
+    <footer class="map-schools__foot">点击院校 → 右侧地图平滑飞往校区并打开详情</footer>
+  </aside>
+  <button class="map-schools-scrim" type="button" data-map-action="close-schools" aria-label="收起院校名录" tabindex="-1"></button>
+  <div class="map-main">
   <header class="map-head">
     <div class="map-heading">
       <div>
@@ -699,6 +767,10 @@ details.acc .acc-body p:last-child{margin-bottom:0}
       <div class="map-compass" aria-hidden="true">
         <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="14.5"/><path d="M23.5 12.5 20 20l-7.5 3.5L16 16z" fill="currentColor" fill-opacity=".13"/><path d="M23.5 12.5 20 20l-7.5 3.5"/></svg>
       </div>
+      <button class="map-schools-toggle" id="mapSchoolsToggle" type="button" data-map-action="toggle-schools" aria-controls="mapSchools" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zM6 10.5V16c0 1.6 2.7 3 6 3s6-1.4 6-3v-5.5"/></svg>
+        <span>院校</span><b>31</b>
+      </button>
     </div>
     <div class="map-search" id="mapSearch" role="search">
       <svg class="map-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
@@ -750,6 +822,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
     <div class="map-hint" id="mapHint" aria-live="polite"></div>
     <div class="map-attribution">边界数据 © DataV.GeoAtlas · 线路与站点 © OpenStreetMap 贡献者</div>
     <section class="map-card" id="mapCard" role="region" aria-live="polite" aria-label="地图详情" hidden></section>
+  </div>
   </div>
 </div>
   </main>
@@ -1291,6 +1364,8 @@ window.addEventListener('hashchange', () => {
   const hintEl = document.getElementById('mapHint');
   const citySelect = document.getElementById('mapCitySelect');
   const cityFilter = document.getElementById('mapCityFilter');
+  const schoolsList = document.getElementById('mapSchoolsList');
+  const schoolsToggle = document.getElementById('mapSchoolsToggle');
   const searchWrap = document.getElementById('mapSearch');
   const input = document.getElementById('mapSearchInput');
   const clearBtn = document.getElementById('mapSearchClear');
@@ -1355,6 +1430,35 @@ window.addEventListener('hashchange', () => {
   // 站点类型 → 所属筛选组（铁路组同时管高铁线、火车站；地铁组同时管地铁线、地铁站）
   const layerOf = type => type === 'station' ? 'hsr' : type === 'metroStation' ? 'metro' : type;
   const isRailOnly = () => layers.hsr && ['school', 'metro', 'airport', 'attraction', 'business', 'mall', 'city'].every(k => !layers[k]);
+
+  /* ---------- 地图页左栏：31 所院校名录 ---------- */
+  function renderSchoolList() {
+    if (!schoolsList) return;
+    const cityIndex = {};
+    (MD.cities || []).forEach((c, i) => { cityIndex[c.short] = i; });
+    const rows = MD.schools.map((s, i) => ({s, i})).sort((a, b) => (cityIndex[a.s.city] ?? 99) - (cityIndex[b.s.city] ?? 99) || a.s.name.localeCompare(b.s.name, 'zh-CN'));
+    schoolsList.innerHTML = rows.map(({s, i}) => `<button class="map-school-item" type="button" data-map-school="${i}" aria-pressed="false" aria-label="${esc(s.name)}，${esc(s.cityLabel || s.city)}，点击在地图上定位"><span class="map-school-item__pin">${glyphSvg('school')}</span><span class="map-school-item__txt"><span class="map-school-item__name">${esc(s.name)}</span><span class="map-school-item__meta">${esc(s.cityLabel || s.city)} · ${esc(s.nature || '院校')}</span></span><span class="map-school-item__score" title="预测分区间">${esc(s.predRange || '')}</span></button>`).join('');
+  }
+  function syncSchoolList() {
+    if (!schoolsList) return;
+    schoolsList.querySelectorAll('.map-school-item').forEach(b => {
+      const on = !!(selected && selected.type === 'school' && selected.idx === Number(b.dataset.mapSchool));
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+      if (on) b.scrollIntoView({block: 'nearest'});
+    });
+  }
+  function setSchoolsOpen(open) {
+    root.classList.toggle('is-schools-open', !!open);
+    if (schoolsToggle) schoolsToggle.setAttribute('aria-expanded', String(!!open));
+  }
+  function selectSchool(idx) {
+    const s = MD.schools[idx]; if (!s) return;
+    layers.school = true;
+    updateLayerVisibility();
+    setSchoolsOpen(false);
+    openItem('school', idx, {zoom: true});
+  }
 
   /* ---------- 预处理：投影、路径、总边界、各市边界 ---------- */
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -1750,6 +1854,7 @@ window.addEventListener('hashchange', () => {
     return '';
   }
   function updateCard() {
+    syncSchoolList();
     const html = selected ? buildCard(selected) : '';
     if (!html) { card.hidden = true; card.innerHTML = ''; stage.classList.remove('has-card'); return; }
     card.innerHTML = html;
@@ -2024,12 +2129,16 @@ window.addEventListener('hashchange', () => {
     const act = e.target.closest('[data-map-action]');
     if (act) {
       const a = act.dataset.mapAction;
-      if (a === 'close') { closeSelection(); svg.focus({preventScroll: true}); }
+      if (a === 'toggle-schools') { setSchoolsOpen(!root.classList.contains('is-schools-open')); }
+      else if (a === 'close-schools') { setSchoolsOpen(false); if (schoolsToggle) schoolsToggle.focus({preventScroll: true}); }
+      else if (a === 'close') { closeSelection(); svg.focus({preventScroll: true}); }
       else if (a === 'zoom-in') zoomButton(1.65);
       else if (a === 'zoom-out') zoomButton(1 / 1.65);
       else if (a === 'reset') resetView();
       return;
     }
+    const schoolBtn = e.target.closest('[data-map-school]');
+    if (schoolBtn) { selectSchool(Number(schoolBtn.dataset.mapSchool)); return; }
     const open = e.target.closest('[data-map-open]');
     if (open) {
       const parts = open.dataset.mapOpen.split(':');
@@ -2068,7 +2177,10 @@ window.addEventListener('hashchange', () => {
   }
   root.addEventListener('keydown', e => {
     if (e.defaultPrevented) return;
-    if (e.key === 'Escape') { if (!card.hidden) { e.preventDefault(); closeSelection(); svg.focus({preventScroll: true}); } return; }
+    if (e.key === 'Escape') {
+      if (root.classList.contains('is-schools-open')) { e.preventDefault(); setSchoolsOpen(false); if (schoolsToggle) schoolsToggle.focus({preventScroll: true}); return; }
+      if (!card.hidden) { e.preventDefault(); closeSelection(); svg.focus({preventScroll: true}); } return;
+    }
     if (e.key === 'Enter' || e.key === ' ') {
       const t = e.target.closest && e.target.closest('[data-map-open],[data-map-cluster],[data-map-hsr],[data-map-metro],[data-map-city]');
       if (t && t.ownerSVGElement) { e.preventDefault(); t.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, view: window})); }
@@ -2174,6 +2286,7 @@ window.addEventListener('hashchange', () => {
   });
 
   /* ---------- 启动 ---------- */
+  renderSchoolList();
   buildCityOptions();
   buildSearchIndex();
   syncChips();
@@ -2181,7 +2294,12 @@ window.addEventListener('hashchange', () => {
   onResize();
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(onResize).observe(stage);
   window.addEventListener('resize', onResize);
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-tab="map"]')) setTimeout(onResize, 80); });
+  document.addEventListener('click', e => {
+    const tab = e.target.closest && e.target.closest('[data-tab]');
+    if (!tab) return;
+    if (tab.dataset.tab === 'map') setTimeout(onResize, 80);
+    else if (root.classList.contains('is-schools-open')) setSchoolsOpen(false);
+  });
   document.addEventListener('keydown', e => {
     if (!document.body.classList.contains('map-tab-active')) return;
     const tag = (document.activeElement && document.activeElement.tagName) || '';
