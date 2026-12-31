@@ -215,15 +215,21 @@
 
   function clampView() {
     if (!hasSized) return;
-    const s = getS(), m = 24;
-    const bx0 = minX * s, bx1 = maxX * s;
+    const s = getS();
+    // 单市隔离时以该市行政边界为平移约束，才能把整座城市放到详情卡上方的可用区域；
+    // 省域视图仍以江苏全省边界约束。
+    const cb = activeCity && cityBounds[activeCity] ? cityBounds[activeCity] : null;
+    const m = cb ? 0 : 24;
+    const bx0 = (cb ? cb[0] : minX) * s, bx1 = (cb ? cb[2] : maxX) * s;
     let tx = W / 2 - view.cx * s;
-    if (bx1 - bx0 <= W - 2 * m) tx = (W - (bx0 + bx1)) / 2;
+    if (cb && bx1 - bx0 <= W - 2 * m) tx = Math.min(W - m - bx1, Math.max(m - bx0, tx));
+    else if (bx1 - bx0 <= W - 2 * m) tx = (W - (bx0 + bx1)) / 2;
     else tx = Math.min(m - bx0, Math.max(W - m - bx1, tx));
     view.cx = (W / 2 - tx) / s;
-    const by0 = minY * s, by1 = maxY * s;
+    const by0 = (cb ? cb[1] : minY) * s, by1 = (cb ? cb[3] : maxY) * s;
     let ty = H / 2 - view.cy * s;
-    if (by1 - by0 <= H - 2 * m) ty = (H - (by0 + by1)) / 2;
+    if (cb && by1 - by0 <= H - 2 * m) ty = Math.min(H - m - by1, Math.max(m - by0, ty));
+    else if (by1 - by0 <= H - 2 * m) ty = (H - (by0 + by1)) / 2;
     else ty = Math.min(m - by0, Math.max(H - m - by1, ty));
     view.cy = (H / 2 - ty) / s;
   }
@@ -288,7 +294,10 @@
     // 不再使用偏上的锚点，也不切换焦点，因此 + / − 只会平滑地围绕当前中心收放。
     animateTo({z: nz, cx: view.cx, cy: view.cy}, 300);
   }
-  function resetView() { animateTo({z: 0, cx: provCX, cy: provCY}, 420); }
+  function resetView() {
+    if (activeCity) setCityFilter('', {focus: false});
+    animateTo({z: 0, cx: provCX, cy: provCY}, 420);
+  }
   function zoomToBounds(b, padding = 54, maxZoom = 7, duration = 420) {
     if (!hasSized || !b) return;
     const pad = padding, bw = Math.max(b[2] - b[0], 1e-9), bh = Math.max(b[3] - b[1], 1e-9);
@@ -309,6 +318,30 @@
     z = Math.max(z, zForScale(105, sFit));
     z = Math.min(z, zForScale(155, sFit));
     animateTo({z: Math.max(MIN_Z, z), cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2}, duration);
+  }
+  // 选中院校时的城市全貌取景：完整容纳整座设区市的行政边界（留出呼吸边距），不放大到校区街道尺度
+  function zoomToCityFull(short, duration = 520) {
+    const b = cityBounds[short];
+    if (!b || !hasSized) return;
+    const bw = Math.max(b[2] - b[0], 1e-9), bh = Math.max(b[3] - b[1], 1e-9);
+    // 详情卡出现时，把整座城市放进卡片上方仍完全可见的区域，避免城市南部被卡片遮住
+    let availH = H;
+    if (!card.hidden) {
+      const sr = svg.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      if (cr.width > 0 && cr.height > 0) {
+        const cardTop = cr.top - sr.top;
+        if (cardTop > 120) availH = Math.min(availH, cardTop - 8);
+      }
+    }
+    const pad = W < 520 ? 24 : 36;
+    let z = Math.log2(Math.min((W - 2 * pad) / bw, (availH - 2 * pad) / bh) / sFit);
+    if (!isFinite(z)) z = MIN_Z;
+    z = Math.min(zForScale(80, sFit), Math.max(MIN_Z, z));
+    const s = sFit * Math.pow(2, z);
+    const cx = (b[0] + b[2]) / 2;
+    // 目标比例尺下整个市域已远大于视口，安全地让市域中心落在「卡片上方可用区域」的垂直中心
+    const cy = (b[1] + b[3]) / 2 + (H / 2 - availH / 2) / s;
+    animateTo({z, cx, cy}, duration);
   }
   function panBy(dx, dy) {
     if (!hasSized) return;
@@ -707,12 +740,20 @@
   }
   function openItem(type, idx, opts) {
     const it = itemOf(type, idx); if (!it) return;
+    opts = opts || {};
+    // 从院校名录 / 搜索结果选中学校：切到该市隔离视图，并取景到整座城市全貌
+    if (type === 'school' && opts.zoom && it.city && (MD.cities || []).some(c => c.short === it.city)) {
+      if (activeCity !== it.city) setCityFilter(it.city, {focus: false});
+      selected = {type, idx};
+      updateCard(); syncSelectionVisuals(); renderDynamic();
+      zoomToCityFull(it.city, 520);
+      return;
+    }
     // 从线路卡片的站点胶囊或搜索结果跳到一个不在当前筛选范围内的地点时，自动放开城市范围，
     // 否则会出现「打开了卡片却看不到点」的断链。
     if (activeCity && (it.city || '') !== activeCity) setCityFilter('', {focus: false});
     selected = {type, idx};
     updateCard(); syncSelectionVisuals(); renderDynamic();
-    opts = opts || {};
     const curS = getS();
     const belowLod = (type === 'station' && curS < 21) || (type === 'metroStation' && curS < 112);
     if (opts.zoom || belowLod) {
