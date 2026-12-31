@@ -387,6 +387,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   --map-compass:rgba(53,91,134,.55);
   --map-schools-bg:rgba(249,251,255,.86); --map-school-item-active:rgba(10,124,255,.10); --map-school-pin-bg:rgba(10,124,255,.11);
   --map-schools-shadow:18px 0 44px rgba(25,54,88,.18); --map-school-scrim:rgba(15,23,42,.30);
+  --map-label-school:#075ec7; --map-label-station:#b4470a; --map-label-airport:#0f766e;
   color:var(--label); font-family:var(--font);
 }
 @media (prefers-color-scheme:dark){
@@ -404,6 +405,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
     --map-compass:rgba(155,181,212,.6);
     --map-schools-bg:rgba(12,23,38,.9); --map-school-item-active:rgba(61,155,255,.15); --map-school-pin-bg:rgba(61,155,255,.17);
     --map-schools-shadow:18px 0 44px rgba(0,0,0,.46); --map-school-scrim:rgba(0,0,0,.52);
+    --map-label-school:#8cc5ff; --map-label-station:#fdba74; --map-label-airport:#5eead4;
   }
 }
 
@@ -541,6 +543,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .map-marker__ic{fill:none;stroke:#fff;stroke-width:1.85px;stroke-linecap:round;stroke-linejoin:round}
 .map-marker__name{font:600 11.5px var(--font);fill:var(--map-label);stroke:var(--map-label-halo);stroke-width:3px;stroke-linejoin:round;paint-order:stroke fill;pointer-events:none;opacity:0;transition:opacity .15s ease}
 .map-marker:hover .map-marker__name,.map-marker:focus-visible .map-marker__name,.map-marker.is-selected .map-marker__name{opacity:1}
+.map-marker.has-auto-label .map-marker__name{display:none}
 .map-marker:focus-visible .map-marker__shape,.map-cluster:focus-visible .map-cluster__body{stroke:var(--accent);stroke-width:2.6px}
 .map-cluster{transform-box:fill-box}
 .map-cluster__inner{transform-box:fill-box;transform-origin:center;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
@@ -634,6 +637,20 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .map-school-item__score{flex:none;font-size:11.5px;font-weight:700;line-height:1rem;color:var(--accent-text);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .map-schools__foot{flex:none;padding:10px 16px calc(env(safe-area-inset-bottom) + 14px);border-top:.5px solid var(--map-hairline);font-size:11px;line-height:1.05rem;color:var(--label-2)}
 
+/* ---------- 自动浮现的地点文字（顶层 SVG，位置由 JS 逐帧更新） ---------- */
+#layerLabels{pointer-events:none}
+.map-label-wrap{pointer-events:none;will-change:transform}
+.map-label{font-family:var(--font);font-weight:600;font-size:11.5px;letter-spacing:.005em;fill:var(--map-label);stroke:var(--map-label-halo);stroke-width:3px;stroke-linejoin:round;paint-order:stroke fill;text-anchor:middle;opacity:0;transform:translateY(4px) scale(.97);transform-origin:center bottom;transition:opacity .30s ease,transform .34s cubic-bezier(.32,.72,0,1)}
+.map-label-wrap.is-visible .map-label{opacity:1;transform:translateY(0) scale(1)}
+.map-label--school{fill:var(--map-label-school);font-size:11.5px}
+.map-label--station{fill:var(--map-label-station);font-size:10px;font-weight:700;letter-spacing:.01em}
+.map-label--airport{fill:var(--map-label-airport);font-size:11px;font-weight:700}
+.map-label--mall{font-size:11px}
+.map-label--attraction{fill:var(--map-label);font-size:11px}
+.map-label--business{fill:var(--label-2);font-size:10.5px;font-weight:600}
+.map-label--metroStation{fill:var(--label-2);font-size:10px;font-weight:600;stroke-width:2.8px}
+.map-label-wrap.is-selected .map-label{fill:var(--accent-text);font-weight:700}
+
 /* ---------- 宽屏：地图是侧栏「概览 / 专业 / 院校 / 解读」之后的第五个页面 ---------- */
 @media (min-width:900px){
   body.map-tab-active{overflow:hidden;padding-bottom:0}
@@ -698,7 +715,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){
   .map-card,.map-suggest,.map-panel{animation:none}
   .map-halo{animation:none;opacity:.7;transform:none}
-  .map-marker__inner,.map-cluster__inner,.map-area,.map-rail,.map-chip,.map-hint,.map-schools,.map-schools-scrim,.map-school-item{transition:none}
+  .map-marker__inner,.map-cluster__inner,.map-area,.map-rail,.map-chip,.map-hint,.map-schools,.map-schools-scrim,.map-school-item,.map-label{transition:none}
 }
 @media (prefers-contrast:more){
   .map-panel{--map-border:rgba(60,60,67,.7)}
@@ -806,6 +823,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
         <g id="layerHsr"></g>
       </g>
       <g id="layerDynamic"></g>
+      <g id="layerLabels" aria-hidden="true"></g>
     </svg>
     <div class="map-controls" role="group" aria-label="地图缩放">
       <button class="map-ctrl" type="button" data-map-action="zoom-in" aria-label="放大" title="放大">
@@ -1359,6 +1377,7 @@ window.addEventListener('hashchange', () => {
   const layerMetro = document.getElementById('layerMetro');
   const layerHsr = document.getElementById('layerHsr');
   const layerDynamic = document.getElementById('layerDynamic');
+  const layerLabels = document.getElementById('layerLabels');
   const clipPathPath = document.getElementById('mapCityClipPath');
   const card = document.getElementById('mapCard');
   const hintEl = document.getElementById('mapHint');
@@ -1643,10 +1662,112 @@ window.addEventListener('hashchange', () => {
     const halo = isSel ? `<circle class="map-halo" cx="${fmt(x, 1)}" cy="${fmt(y, 1)}" r="${fmt(R + 6, 1)}"/>` : '';
     return `${halo}<g class="${cls}" data-map-open="${type}:${idx}" tabindex="0" role="button" aria-label="${aria}" ${pos} style="--c:${meta.color}"><g class="map-marker__inner"><g class="map-marker__shape"><circle r="${R}"/>${icon}</g><text class="map-marker__name" x="${R + 7}" y="4">${name}</text></g></g>`;
   }
+  /* ---------- 地名自动浮现：持久化 SVG 文字节点 + 缩放阈值 + 避让排布 ---------- */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const labelPool = new Map();
+  const LABEL_SIZE = {school: 11.5, station: 10, airport: 11, mall: 11, attraction: 11, business: 10.5, metroStation: 10};
+  const LABEL_GAP = {school: 32, station: 12, airport: 19, mall: 12, attraction: 12, business: 12, metroStation: 10};
+  // 详细地点在放大到有空间时浮现：比例尺为「像素 / 世界坐标单位」
+  const OPTIONAL_LABEL_SCALE = {airport: 30, mall: 38, business: 34, attraction: 44, metroStation: 84};
+  function labelNode(type, idx, name) {
+    const key = type + ':' + idx;
+    let o = labelPool.get(key);
+    if (o) return o;
+    const wrap = document.createElementNS(SVG_NS, 'g');
+    wrap.setAttribute('class', 'map-label-wrap map-label-wrap--' + type);
+    wrap.setAttribute('data-map-label', key);
+    const text = document.createElementNS(SVG_NS, 'text');
+    text.setAttribute('class', 'map-label map-label--' + type);
+    text.textContent = name;
+    wrap.appendChild(text);
+    layerLabels.appendChild(wrap);
+    o = {wrap, text, shown: false, desired: false, isNew: true};
+    labelPool.set(key, o);
+    return o;
+  }
+  function labelWidth(name, size) {
+    let w = 0;
+    for (const ch of String(name)) w += ch.charCodeAt(0) > 255 ? size : size * 0.58;
+    return w;
+  }
+  function boxesHit(a, b) { return !(a.x1 < b.x0 || a.x0 > b.x1 || a.y1 < b.y0 || a.y0 > b.y1); }
+  function renderLabels(cands, cityBoxes) {
+    if (!layerLabels) return;
+    const occupied = cityBoxes.slice();
+    // 右上角缩放控件区域留空
+    occupied.push({x0: W - 68, x1: W, y0: 0, y1: 178});
+    if (!card.hidden) {
+      const sr = svg.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      if (cr.width > 0) occupied.push({x0: cr.left - sr.left - 4, x1: cr.right - sr.left + 4, y0: cr.top - sr.top - 4, y1: cr.bottom - sr.top + 4});
+    }
+    const desired = new Set();
+    const s = getS();
+    const prio = c => c.selected ? 0 : c.type === 'school' ? 1 : c.type === 'station' ? 2 : c.type === 'airport' ? 3 : c.type === 'mall' ? 4 : c.type === 'attraction' ? 5 : c.type === 'business' ? 6 : 7;
+    const sorted = cands.slice().sort((a, b) => prio(a) - prio(b));
+    for (const c of sorted) {
+      const type = c.type, size = LABEL_SIZE[type] || 11;
+      let forced = !!c.selected;
+      if (type === 'school') forced = true;                       // 学校：只要有独立定位针，文字一定显示
+      else if (type === 'station') forced = c.selected || c.opacity >= 0.35; // 高铁站 / 火车站：随站点可见即完整标注
+      else if (c.selected) forced = true;
+      else if (!(s >= (OPTIONAL_LABEL_SCALE[type] || 1e9))) continue; // 机场/商场/景点/商圈/地铁站等详细地点：到比例尺阈值才浮现，缩小时淡出
+      const it = itemOf(type, c.idx); if (!it && !c.name) continue;
+      const name = c.name || (it && it.name) || '';
+      if (!name) continue;
+      const w = labelWidth(name, size), h = size;
+      // 靠边的文字做小幅水平收拢，保证仍在该地点正上方附近且完整可读
+      const lx = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, c.x));
+      const baseLy = Math.max(h + 4, c.y - (LABEL_GAP[type] || 12));
+      const boxAt = ly => ({x0: lx - w / 2 - 3, x1: lx + w / 2 + 3, y0: ly - h - 2, y1: ly + 3});
+      let chosen = null, firstBox = null;
+      // 必显文字若与上方文字相撞，优先向上错层仍保持「在点位上方」；实在无空位也回落原位，保证绝不丢失
+      const levels = forced ? (c.selected ? [0, h + 4, 2 * (h + 4)] : [0, h + 5, 2 * (h + 5), 3 * (h + 5), 4 * (h + 5)]) : [0];
+      for (const up of levels) {
+        const ly = baseLy - up, box = boxAt(ly);
+        if (!firstBox) firstBox = {lx, ly, box};
+        if (forced && box.y0 < 2) continue;
+        let hit = false;
+        for (const b of occupied) if (boxesHit(b, box)) { hit = true; break; }
+        if (!hit) { chosen = {lx, ly, box}; break; }
+        if (!forced) break;
+      }
+      if (!chosen) {
+        if (!forced || !firstBox) continue;
+        chosen = firstBox;
+      }
+      occupied.push(chosen.box);
+      const key = type + ':' + c.idx;
+      const o = labelNode(type, c.idx, name);
+      desired.add(key);
+      o.wrap.setAttribute('transform', `translate(${fmt(chosen.lx, 1)} ${fmt(chosen.ly, 1)})`);
+      o.wrap.classList.toggle('is-selected', !!c.selected);
+      o.desired = true;
+      if (!o.shown) {
+        o.shown = true;
+        if (o.isNew) {
+          o.isNew = false;
+          // 新节点先以隐藏态挂入 DOM，下一帧加可见类，触发真正的淡入上浮
+          requestAnimationFrame(() => { if (o.desired) o.wrap.classList.add('is-visible'); });
+        } else o.wrap.classList.add('is-visible');
+      }
+    }
+    for (const [key, o] of labelPool) {
+      if (desired.has(key)) continue;
+      o.desired = false;
+      if (o.shown) { o.shown = false; o.wrap.classList.remove('is-visible'); }
+    }
+    // 已自动浮现文字的标记隐藏旧的 hover 内嵌文字，避免重影
+    layerDynamic.querySelectorAll('.map-marker[data-map-open]').forEach(el => {
+      const o = labelPool.get(el.dataset.mapOpen);
+      if (o && o.desired) el.classList.add('has-auto-label');
+    });
+  }
+
   function renderDynamic() {
     if (!hasSized) return;
     const s = getS(), tx = W / 2 - view.cx * s, ty = H / 2 - view.cy * s;
     const out = [];
+    const labelCands = [], cityBoxes = [];
     // ① 城市名：始终绘制在点位之下
     if (layers.city) {
       (MD.cities || []).forEach(c => {
@@ -1656,6 +1777,8 @@ window.addEventListener('hashchange', () => {
         const sel = selected && selected.type === 'city' && selected.key === c.short;
         // 标签抬高到聚合圆上方，避免省会与院校密集城市的名字被数字气泡盖住。
         out.push(`<g class="map-city-label${sel ? ' is-selected' : ''}" data-map-city="${c.short}" tabindex="0" role="button" aria-label="城市：${esc(c.name)}" transform="translate(${fmt(x, 1)} ${fmt(y, 1)})"><circle r="2.6"/><text x="0" y="-24" text-anchor="middle">${esc(c.short)}</text></g>`);
+        const cw = labelWidth(c.short, 12) + 6;
+        cityBoxes.push({x0: x - cw / 2 - 2, x1: x + cw / 2 + 2, y0: y - 24 - 13, y1: y - 21});
       });
     }
     const labelsHtml = out.join('');
@@ -1676,6 +1799,7 @@ window.addEventListener('hashchange', () => {
         if (x < -24 || x > W + 24 || y < -24 || y > H + 24) continue;
         const isSel = !!(selected && selected.type === type && selected.idx === i);
         const one = markerHTML(type, i, it, x, y, isSel);
+        labelCands.push({type, idx: i, x, y, opacity, selected: isSel});
         if (isSel) { selLodHtml += one; selLodOpacity = Math.max(selLodOpacity, opacity); }
         else html += one;
       }
@@ -1747,11 +1871,13 @@ window.addEventListener('hashchange', () => {
         const m = g.members[0], x = m.wx * s + tx, y = m.wy * s + ty;
         if (x < -40 || x > W + 40 || y < -40 || y > H + 40) return;
         out.push(markerHTML(m.type, m.idx, MD[TYPE_KEY[m.type]][m.idx], x, y, !!g.forced));
+        labelCands.push({type: m.type, idx: m.idx, x, y, opacity: 1, selected: !!g.forced});
       }
     });
     // ④ 选中的车站绘在最上层，保证详情卡对应的点不会被其他标记压住。
     if (selLodHtml) out.push(`<g class="map-lod map-lod--selected" style="opacity:${fmt(selLodOpacity, 3)};pointer-events:${selLodOpacity > 0.05 ? 'auto' : 'none'}">${selLodHtml}</g>`);
     layerDynamic.innerHTML = labelsHtml + lodOut.join('') + out.join('');
+    renderLabels(labelCands, cityBoxes);
   }
   function syncChips() {
     chips.forEach(b => b.setAttribute('aria-pressed', String(!!layers[b.dataset.layer])));
