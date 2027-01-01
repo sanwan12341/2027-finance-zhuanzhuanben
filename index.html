@@ -729,6 +729,194 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   .map-chip{border-color:var(--separator)}
   .map-card{border-color:var(--separator)}
 }
+/* ================= 志愿填报（模拟平行志愿） ================= */
+#screen-volunteer{
+  --vol-safe-fg:#146029; --vol-safe-bg:rgba(52,199,89,.17);
+  --vol-steady-fg:#0058bd; --vol-steady-bg:rgba(0,122,255,.12);
+  --vol-edge-fg:#6a4c00; --vol-edge-bg:rgba(255,190,0,.2);
+  --vol-reach-fg:#8f3500; --vol-reach-bg:rgba(255,120,0,.14);
+  --vol-far-fg:#96261d; --vol-far-bg:rgba(255,59,48,.11);
+  --vol-err-fg:#b42318;
+}
+@media (prefers-color-scheme: dark){
+  #screen-volunteer{
+    --vol-safe-fg:#6fe08a; --vol-safe-bg:rgba(48,209,88,.2);
+    --vol-steady-fg:#7cbcff; --vol-steady-bg:rgba(10,132,255,.24);
+    --vol-edge-fg:#ffd95c; --vol-edge-bg:rgba(255,204,0,.16);
+    --vol-reach-fg:#ffab73; --vol-reach-bg:rgba(255,120,0,.2);
+    --vol-far-fg:#ff9388; --vol-far-bg:rgba(255,69,58,.18);
+    --vol-err-fg:#ff8a7e;
+  }
+}
+
+.vol-head .sub{max-width:62rem}
+.vol-setup{background:var(--bg-cell);border-radius:var(--radius-lg);padding:16px;display:grid;gap:16px;margin-bottom:14px}
+.vol-setup__label{font-size:var(--text-footnote);font-weight:600;color:var(--label-2);letter-spacing:.02em;margin:0 0 8px}
+.vol-score-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vol-score-box{display:inline-flex;align-items:center;gap:4px;height:58px;padding:0 14px 0 18px;border-radius:var(--radius-md);background:var(--fill-2);
+  border:2px solid transparent;transition:border-color var(--dur-fast) ease,box-shadow var(--dur-fast) ease;cursor:text}
+.vol-score-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,122,255,.16)}
+.vol-score-box.is-invalid{border-color:var(--vol-err-fg)}
+#volScore{width:5.6rem;border:0;background:transparent;color:var(--label);font:700 2.125rem/1 var(--font);letter-spacing:-.02em;
+  text-align:right;padding:0;outline:none;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;caret-color:var(--accent)}
+#volScore::placeholder{color:var(--label-4);font-weight:700}
+.vol-score-box .unit{font-size:var(--text-headline);font-weight:600;color:var(--label-2);margin-left:2px}
+.vol-score-hint{font-size:var(--text-footnote);line-height:1.25rem;color:var(--label-2);margin:8px 0 0}
+.vol-score-hint b{color:var(--label);font-weight:600;font-variant-numeric:tabular-nums}
+.vol-err{font-size:var(--text-footnote);line-height:1.25rem;color:var(--vol-err-fg);margin:4px 0 0;font-weight:500}
+.vol-err[hidden]{display:none}
+.vol-scen__seg{display:flex;width:100%}
+.vol-scen__seg button{flex:1;min-height:36px}
+.vol-setup .vol-setup__hint{font-size:var(--text-footnote);line-height:1.25rem;color:var(--label-2);margin:8px 0 0}
+@media (min-width:700px){
+  .vol-setup{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);align-items:center;gap:24px;padding:18px 20px}
+  .vol-setup__scen{padding-left:24px;border-left:.5px solid var(--separator)}
+}
+
+/* 结果在前（窄屏即时反馈），宽屏挪到右侧并吸顶 */
+.vol-layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"result" "list";gap:14px;align-items:start}
+.vol-result{grid-area:result;min-width:0}
+.vol-list{grid-area:list;min-width:0}
+@media (min-width:1280px){
+  #screen-volunteer.active{max-width:1160px;padding-left:32px;padding-right:32px}
+  .vol-layout{grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"list result";gap:20px}
+  .vol-result{position:sticky;top:24px}
+  .vol-list-head{margin-top:0}
+}
+
+/* ---------- 结果单 ---------- */
+.vol-res{background:var(--bg-cell);border-radius:var(--radius-lg);padding:18px 16px 16px;border:1px solid transparent;overflow-wrap:anywhere}
+.vol-res--hit{border-color:rgba(0,122,255,.22)}
+.vol-res--warn{border-color:rgba(255,149,0,.3)}
+.vol-res__kicker{font-size:var(--text-footnote);font-weight:600;color:var(--accent-text);letter-spacing:.02em;margin:0 0 6px}
+.vol-res__title{font-size:var(--text-title-2);line-height:1.75rem;font-weight:700;letter-spacing:-.015em;margin:0}
+.vol-res--warn .vol-res__title{color:var(--vol-far-fg)}
+.vol-res__hero{display:flex;align-items:flex-start;gap:12px}
+.vol-res__badge{flex:none;width:46px;height:46px;border-radius:14px;background:var(--accent-fill);color:#fff;display:flex;align-items:center;justify-content:center;
+  font:700 1.5rem/1 var(--font);letter-spacing:-.01em;margin-top:2px}
+.vol-res__hero .vol-res__title{font-size:var(--text-title-3);line-height:1.5625rem;font-weight:700;letter-spacing:-.01em;color:var(--accent-text)}
+.vol-res__school{font-size:var(--text-title-3);line-height:1.5625rem;font-weight:700;letter-spacing:-.01em;margin:3px 0 0}
+.vol-res__major{font-size:var(--text-headline);line-height:1.375rem;font-weight:600;color:var(--label-2);margin:1px 0 0}
+.vol-res__desc{font-size:var(--text-subhead);line-height:1.45rem;color:var(--label);margin:12px 0 0}
+.vol-res__desc strong{font-weight:600}
+.vol-res__fine{font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2);margin:12px 0 0;padding-top:10px;border-top:.5px solid var(--separator)}
+.vol-res__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--fill-2);border-radius:14px;padding:10px 0;margin-top:12px}
+.vol-res__stat{position:relative;text-align:center;padding:0 4px}
+.vol-res__stat + .vol-res__stat::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:.5px;background:var(--separator)}
+.vol-res__stat small{display:block;font-size:var(--text-caption-1);line-height:1rem;color:var(--label-2);font-weight:500}
+.vol-res__stat b{display:block;font-size:var(--text-title-2);line-height:1.75rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;margin-top:2px}
+.vol-res__stat b.is-pos{color:var(--vol-safe-fg)}
+
+.vol-steps{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px;counter-reset:volstep}
+.vol-steps li{position:relative;padding-left:30px}
+.vol-steps li::before{counter-increment:volstep;content:counter(volstep);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;
+  background:var(--fill-2);color:var(--accent-text);font:700 12px/22px var(--font);text-align:center}
+.vol-steps b{display:block;font-size:var(--text-subhead);font-weight:600;line-height:1.3rem}
+.vol-steps span{display:block;font-size:var(--text-footnote);line-height:1.25rem;color:var(--label-2);margin-top:1px}
+
+.vol-trace{list-style:none;margin:12px 0 0;padding:10px 12px;background:var(--fill-2);border-radius:14px;display:grid;gap:8px}
+.vol-trace__item{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:start;gap:8px;font-size:var(--text-footnote);line-height:1.25rem}
+.vol-trace__letter{width:20px;height:20px;border-radius:6px;background:var(--bg-cell);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--label-2)}
+.vol-trace__name{color:var(--label-2);min-width:0}
+.vol-trace__state{white-space:nowrap;font-size:var(--text-caption-1);font-weight:600;color:var(--label-2);font-variant-numeric:tabular-nums;padding-top:1px}
+.vol-trace__item.is-hit .vol-trace__letter{background:var(--accent-fill);color:#fff}
+.vol-trace__item.is-hit .vol-trace__name{color:var(--label);font-weight:600}
+.vol-trace__item.is-hit .vol-trace__state{color:var(--vol-safe-fg)}
+.vol-trace__item.is-skip{display:block;text-align:center;color:var(--label-2);font-size:var(--text-caption-1);line-height:1.1rem;padding-top:2px}
+
+.vol-warns{margin-top:14px}
+.vol-subhead{font-size:var(--text-footnote);font-weight:600;color:var(--label-2);letter-spacing:.02em;margin:0 0 8px}
+.vol-warn-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.vol-warn{display:flex;gap:8px;padding:10px 12px;border-radius:14px;background:var(--fill-2);font-size:var(--text-footnote);line-height:1.25rem}
+.vol-warn::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;margin-top:5px;background:var(--label-3)}
+.vol-warn--warn::before{background:var(--orange)}
+.vol-warn--danger::before{background:var(--red)}
+.vol-warn--ok::before{background:var(--green)}
+.vol-warn b{display:block;font-size:var(--text-subhead);line-height:1.25rem;font-weight:600;color:var(--label)}
+.vol-warn p{margin:2px 0 0;color:var(--label-2)}
+.vol-next{margin-top:12px;padding:12px;border-radius:14px;background:var(--fill-2);font-size:var(--text-footnote);line-height:1.3rem;color:var(--label-2)}
+.vol-next b{color:var(--label);font-weight:600}
+.vol-next ol{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+
+/* ---------- 志愿表 ---------- */
+.vol-list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 4px 10px}
+.vol-list-head h2{font-size:var(--text-title-3);line-height:1.5625rem;font-weight:700;letter-spacing:-.01em;margin:0}
+.vol-list-head p{font-size:var(--text-footnote);color:var(--label-2);margin:0;font-variant-numeric:tabular-nums}
+.vol-list-head b{color:var(--accent-text);font-weight:700}
+.vol-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.vol-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:13px;
+  font:600 var(--text-subhead)/1.1 var(--font);cursor:pointer;color:var(--accent-text);background:var(--fill-2);white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;transition:transform var(--dur-fast) ease,opacity var(--dur-fast) ease,background var(--dur-fast) ease}
+.vol-btn:active{transform:scale(.98);opacity:.86}
+.vol-btn[hidden]{display:none}
+.vol-btn--prominent{flex:1 1 auto;background:var(--accent-fill);color:#fff}
+.vol-btn--plain{background:transparent;color:var(--label-2);font-weight:500;padding:0 10px}
+.vol-btn.is-armed,.vol-btn--prominent.is-armed{background:var(--vol-far-bg);color:var(--vol-far-fg)}
+.vol-msg{min-height:1.25rem;margin:0 4px 10px;font-size:var(--text-footnote);line-height:1.25rem;color:var(--label-2)}
+.vol-msg.is-error{color:var(--vol-err-fg);font-weight:500}
+.vol-msg.is-ok{color:var(--vol-safe-fg);font-weight:500}
+
+.vol-slots{list-style:none;margin:0;padding:0;background:var(--bg-cell);border-radius:var(--radius-lg);overflow:hidden}
+.vol-slot{position:relative;display:flex;gap:10px;padding:12px;transition:background .2s ease}
+.vol-slot + .vol-slot::before{content:"";position:absolute;top:0;left:50px;right:0;height:.5px;background:var(--separator)}
+.vol-letter{flex:none;width:28px;height:28px;margin-top:8px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  background:var(--fill-2);color:var(--label-2);font:700 var(--text-subhead)/1 var(--font);transition:background .2s ease,color .2s ease}
+.vol-slot.is-filled .vol-letter{background:var(--accent-fill);color:#fff}
+.vol-slot.is-hit{background:color-mix(in srgb,var(--accent) 7%,var(--bg-cell))}
+.vol-slot.is-dup .vol-letter{background:var(--vol-far-bg);color:var(--vol-far-fg)}
+.vol-slot__main{flex:1;min-width:0}
+.vol-pickers{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media (min-width:640px){
+  .vol-pickers{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+}
+.vol-select-wrap{position:relative;min-width:0}
+.vol-select-wrap svg{position:absolute;right:10px;top:50%;width:14px;height:14px;margin-top:-7px;color:var(--label-2);stroke-width:2.4;pointer-events:none}
+.vol-sel{appearance:none;-webkit-appearance:none;display:block;width:100%;height:46px;padding:0 30px 0 12px;border:0;border-radius:12px;background:var(--fill-2);
+  color:var(--label);font:500 var(--text-subhead)/1.2 var(--font);cursor:pointer;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.vol-sel.is-placeholder{color:var(--label-2)}
+.vol-sel option,.vol-sel optgroup{color:var(--label);background:var(--bg-cell)}
+.vol-sel:disabled{opacity:.62;cursor:not-allowed}
+.vol-sel:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+
+.vol-slot__info{margin-top:8px}
+.vol-slot__info:empty{display:none}
+.vol-info__top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vol-line{font-size:var(--text-footnote);line-height:1.25rem;color:var(--label-2);font-variant-numeric:tabular-nums}
+.vol-line b{color:var(--label);font-weight:600}
+.vol-delta{font-weight:700;font-size:var(--text-subhead);line-height:1.25rem;font-variant-numeric:tabular-nums;color:var(--label)}
+.vol-delta-note{font-size:var(--text-caption-1);line-height:1rem;color:var(--label-2)}
+.vol-info__meta{margin-top:4px;font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2);font-variant-numeric:tabular-nums}
+.vol-info__remark{margin-top:4px;font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2)}
+
+.vol-pill{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 8px;border-radius:var(--radius-pill);
+  font:600 var(--text-caption-1)/1 var(--font);letter-spacing:.01em;white-space:nowrap}
+.vol-tone-safe{color:var(--vol-safe-fg);background:var(--vol-safe-bg)}
+.vol-tone-steady{color:var(--vol-steady-fg);background:var(--vol-steady-bg)}
+.vol-tone-edge{color:var(--vol-edge-fg);background:var(--vol-edge-bg)}
+.vol-tone-reach{color:var(--vol-reach-fg);background:var(--vol-reach-bg)}
+.vol-tone-far{color:var(--vol-far-fg);background:var(--vol-far-bg)}
+
+.vol-legend{margin:10px 4px 0;font-size:var(--text-caption-1);line-height:1.5rem;color:var(--label-2)}
+.vol-legend b{color:var(--label);font-weight:600}
+.vol-legend .vol-pill{margin:0 2px;vertical-align:middle}
+.vol-rules{margin:14px 0 0}
+.vol-rules .acc-body p{font-size:var(--text-footnote);line-height:1.4rem}
+.vol-rules .acc-body p b{font-weight:600}
+.vol-foot{font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2);margin:10px 4px 0}
+.vol-foot a{color:var(--accent-text)}
+.vol-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+@media (max-width:899px){
+  /* 与地图页一致：志愿填报在手机上滚动内容多，底栏用实色避免内容透出干扰阅读 */
+  body.vol-tab-active .tabbar{background:var(--bg-elevated);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (max-width:639px){
+  /* 手机端工具栏两行：生成占整行，复制与清空并排；只有清空时让它占整行 */
+  .vol-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .vol-toolbar .vol-btn--prominent{grid-column:1 / -1;width:100%}
+  .vol-toolbar .vol-btn--plain{padding:0 14px}
+  #volCopy[hidden] + #volClear{grid-column:1 / -1}
+}
 </style>
 </head>
 <body>
@@ -754,6 +942,9 @@ details.acc .acc-body p:last-child{margin-bottom:0}
     </button>
     <button class="sidebar-item" data-tab="map" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg>地图
+    </button>
+    <button class="sidebar-item" data-tab="volunteer" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4.5h6v3H9zM8.5 12.5h7M8.5 16.5h4.5"/></svg>志愿填报
     </button>
     <div class="sidebar-foot">数据来自 2027 官方计划表与省考试院投档线，经逐条核验。</div>
   </aside>
@@ -850,6 +1041,7 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   </div>
   </div>
 </div>
+    <section class="screen" id="screen-volunteer" data-screen="volunteer" aria-labelledby="h-volunteer"></section>
   </main>
 </div>
 
@@ -868,6 +1060,9 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   </button>
   <button class="tab" data-tab="map" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg><span>地图</span>
+  </button>
+  <button class="tab" data-tab="volunteer" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4.5h6v3H9zM8.5 12.5h7M8.5 16.5h4.5"/></svg><span>志愿填报</span>
   </button>
 </nav>
 
@@ -1341,12 +1536,713 @@ document.addEventListener('click', e => {
   else if (t.dataset.goto === undefined && t.classList.contains('more')) {}
 });
 
+/* ================= 志愿填报（模拟平行志愿） =================
+   规则口径（江苏省 2026 年专转本实施办法，普通考生）：
+   - 平行志愿 A–H 共 8 个，每个志愿 = 1 所院校 + 1 个专业，按专业投档；同校不同专业可分别填报。
+   - 分数优先、遵循志愿、一轮投档：依次检索 A→H，首个达线志愿即投档，之后不再检索。
+   - 本工具只用各专业预估线做首轮推演，不预测省控线，不模拟征求/服从/降分/院校退档审核。 */
+const VOL = (() => {
+  const LETTERS = 'ABCDEFGH';
+  const CONTROL_LINE = 263;            // 2026 年财经类省控线，仅作参考
+  const FULL_SCORE = 500;              // 满分：数学/语文 150 + 外语 120 + 专业综合 230
+  const STORE_KEY = 'jz2027.volunteer.v1';
+  const SCEN = [
+    {key: 'cons', label: '保守'},
+    {key: 'neu', label: '中性'},
+    {key: 'opt', label: '乐观'}
+  ];
+  // 分档只用当前情景预估线做机械对照，不代表录取概率
+  const TONE = {
+    safe:   {label: '保',   desc: '高出预估线 15 分及以上'},
+    steady: {label: '稳',   desc: '高出预估线 8–14 分'},
+    edge:   {label: '临界', desc: '刚过预估线 0–7 分'},
+    reach:  {label: '冲',   desc: '预估线高出 1–8 分'},
+    far:    {label: '偏难', desc: '距预估线还有 9 分及以上'}
+  };
+  const state = {
+    score: '',
+    scenario: 'neu',
+    slots: Array.from({length: 8}, () => ({school: '', major: ''}))
+  };
+  let root = null, els = null, armed = null, armTimer = 0, msgTimer = 0, copyTimer = 0, srTimer = 0;
+  let copyFlash = false, lastA = null;
+
+  /* ---------- 基础取值 ---------- */
+  const lineOf = (m, sc) => {
+    const v = m && m.f ? m.f[sc] : null;
+    return v == null ? (m ? m.pred : null) : v;
+  };
+  const findMajor = (school, major) => M.findIndex(m => m.school === school && m.major === major);
+  const schoolOf = name => S.find(s => s.name === name) || null;
+  const scenLabel = () => SCEN.find(s => s.key === state.scenario).label;
+  const signed = n => n > 0 ? '+' + n : (n === 0 ? '0' : '−' + Math.abs(n));
+  const toneOf = delta => delta >= 15 ? 'safe' : delta >= 8 ? 'steady' : delta >= 0 ? 'edge' : delta >= -8 ? 'reach' : 'far';
+  const scoreInfo = () => {
+    if (state.score === '') return {state: 'empty', value: null};
+    if (!/^\d+$/.test(state.score)) return {state: 'invalid', value: null};
+    const n = Number(state.score);
+    return n >= 0 && n <= FULL_SCORE ? {state: 'ok', value: n} : {state: 'invalid', value: n};
+  };
+  const hasSchoolDraft = () => state.slots.some(s => !!s.school);
+
+  /* ---------- 本机草稿 ---------- */
+  function save(){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({score: state.score, scenario: state.scenario, slots: state.slots})); } catch (e) {}
+  }
+  function load(){
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.score === 'string' && /^\d{0,3}$/.test(d.score)) state.score = d.score;
+      if (SCEN.some(s => s.key === d.scenario)) state.scenario = d.scenario;
+      if (Array.isArray(d.slots)) {
+        for (let i = 0; i < 8; i++) {
+          const s = d.slots[i] || {};
+          const school = typeof s.school === 'string' && schoolOf(s.school) ? s.school : '';
+          let major = typeof s.major === 'string' ? s.major : '';
+          if (!school || findMajor(school, major) < 0) major = '';
+          state.slots[i] = {school, major};
+        }
+      }
+    } catch (e) { /* 草稿损坏时忽略，按空表开始 */ }
+  }
+
+  /* ---------- 志愿表骨架 ---------- */
+  function schoolOptionsHTML(){
+    const groups = [];
+    S.forEach(s => { if (!groups.includes(s.nature)) groups.push(s.nature); });
+    return '<option value="">选择院校</option>' + groups.map(g =>
+      `<optgroup label="${esc(g)}">${S.filter(s => s.nature === g).map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('')}</optgroup>`
+    ).join('');
+  }
+  function majorOptionsHTML(school){
+    const list = school
+      ? M.map((m, idx) => ({m, idx})).filter(x => x.m.school === school)
+          .sort((a, b) => lineOf(b.m, state.scenario) - lineOf(a.m, state.scenario) || a.idx - b.idx)
+      : [];
+    const head = `<option value="">${school ? `选择专业（${list.length} 个）` : '先选院校'}</option>`;
+    return head + list.map(({m}) =>
+      `<option value="${esc(m.major)}">${esc(m.major)} · 预估 ${lineOf(m, state.scenario)} 分${isNew(m) ? ' · 新增' : ''}</option>`
+    ).join('');
+  }
+  function slotHTML(i){
+    return `<li class="vol-slot" data-slot="${i}">
+      <span class="vol-letter" aria-hidden="true">${LETTERS[i]}</span>
+      <div class="vol-slot__main">
+        <div class="vol-pickers">
+          <div class="vol-select-wrap"><select class="vol-sel vol-sel--school" data-vol-school="${i}" aria-label="${LETTERS[i]} 志愿 · 院校">${schoolOptionsHTML()}</select>${ICON.down}</div>
+          <div class="vol-select-wrap"><select class="vol-sel vol-sel--major" data-vol-major="${i}" aria-label="${LETTERS[i]} 志愿 · 专业" disabled><option value="">先选院校</option></select>${ICON.down}</div>
+        </div>
+        <div class="vol-slot__info"></div>
+      </div>
+    </li>`;
+  }
+  function skeleton(){
+    const slots = Array.from({length: 8}, (_, i) => slotHTML(i)).join('');
+    return `
+    <header class="page-head vol-head">
+      <p class="eyebrow">2027 财经类 · 模拟推演</p>
+      <h1 class="t-large-title" id="h-volunteer">志愿填报</h1>
+      <p class="sub">输入预估分、排好 A–H 八个平行志愿，按「分数优先、遵循志愿、一轮投档」模拟去向。草稿只保存在这台设备。</p>
+    </header>
+
+    <section class="vol-setup" aria-label="预估分与预测情景">
+      <div class="vol-setup__score">
+        <label class="vol-setup__label" for="volScore">你的预估分</label>
+        <div class="vol-score-row">
+          <div class="vol-score-box" id="volScoreBox">
+            <input id="volScore" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="—" value="${esc(state.score)}" aria-describedby="volScoreHint volScoreErr">
+            <span class="unit" aria-hidden="true">分</span>
+          </div>
+        </div>
+        <p class="vol-score-hint" id="volScoreHint">满分 <b>${FULL_SCORE}</b> 分 · 2026 财经类省控线 <b>${CONTROL_LINE}</b> 分仅作参考</p>
+        <p class="vol-err" id="volScoreErr" hidden>分数需在 0–${FULL_SCORE} 之间（满分 ${FULL_SCORE} 分）</p>
+      </div>
+      <div class="vol-setup__scen">
+        <div class="vol-setup__label" id="volScenLabel">预测情景</div>
+        <div class="segmented vol-scen__seg" role="group" aria-labelledby="volScenLabel">
+          ${SCEN.map(s => `<button type="button" data-vol-sc="${s.key}" aria-pressed="${s.key === state.scenario}">${s.label}${s.key === 'neu' ? ' · 主推' : ''}</button>`).join('')}
+        </div>
+        <p class="vol-setup__hint">保守情景预估线更高（更难），乐观更低（更宽）。站内解读建议：保底按保守情景再核对一次。</p>
+      </div>
+    </section>
+
+    <div class="vol-layout">
+      <section class="vol-result" id="volResult" role="region" aria-label="模拟结果"></section>
+      <section class="vol-list" aria-label="平行志愿 A 至 H">
+        <div class="vol-list-head">
+          <h2>平行志愿 A–H</h2>
+          <p id="volCount"></p>
+        </div>
+        <div class="vol-toolbar">
+          <button class="vol-btn vol-btn--prominent" id="volAuto" type="button"><span aria-hidden="true">✦</span><span id="volAutoLabel">生成参考草表</span></button>
+          <button class="vol-btn" id="volCopy" type="button" hidden>复制志愿表</button>
+          <button class="vol-btn vol-btn--plain" id="volClear" type="button" hidden>清空志愿</button>
+        </div>
+        <p class="vol-msg" id="volMsg" role="status" aria-live="polite"></p>
+        <ol class="vol-slots" id="volSlots">${slots}</ol>
+        <p class="vol-legend"><b>分差</b> = 你的预估分 − 当前情景专业预估线：<span class="vol-pill vol-tone-safe">保</span> ≥ +15 · <span class="vol-pill vol-tone-steady">稳</span> +8 ~ +14 · <span class="vol-pill vol-tone-edge">临界</span> 0 ~ +7 · <span class="vol-pill vol-tone-reach">冲</span> −1 ~ −8 · <span class="vol-pill vol-tone-far">偏难</span> ≤ −9</p>
+        <details class="acc vol-rules">
+          <summary><span>模拟规则与口径</span>${ICON.chev}</summary>
+          <div class="acc-body">
+            <p><b>志愿设置</b>：普通考生平行志愿为 A、B、C、D、E、F、G、H 共 8 个，每个志愿 = 1 所院校 + 1 个专业，录取时按专业投档；同一所院校的不同专业可以分别占用一个志愿。</p>
+            <p><b>投档规则</b>：分数优先、遵循志愿、一轮投档。按分数从高到低，依次检索 A→H，第一个达到投档条件的志愿即投档，之后的志愿不再检索；投档后因故被退档，也不再补投本批次其他平行志愿。</p>
+            <p><b>本模拟只推演首轮</b>：用所选情景的各专业 2027 预估线代替真实投档线，假定达到预估线即可投档，且不存在体检、单科、外语语种等退档因素；未模拟征求平行志愿、服从志愿、降分录取和院校自主审核。</p>
+            <p><b>后续机会（参照 2026 年办法）</b>：平行志愿未被录取的线上考生，可关注官方公布的征求平行志愿（A–C 三个志愿）；之后还有院校服从志愿，以及部分院校线下 10 分以内的降分录取。2027 年具体安排以<a href="https://www.jseea.cn/" target="_blank" rel="noopener">江苏省教育考试院</a>当年通知为准。</p>
+            <p><b>分数口径</b>：总分满分 500 分（大学语文或高等数学 150 + 外语 120 + 专业综合 230）。表中预估线为模型测算，不是官方投档线；省控线 2026 年为 263 分，2027 年由官方划定，本工具不预测省控线。</p>
+          </div>
+        </details>
+        <p class="vol-foot">正式填报请以江苏省教育考试院和院校招生章程为准。修改会自动保存在本机浏览器，不会上传。</p>
+      </section>
+    </div>
+    <span class="vol-sr" id="volSr" role="status" aria-live="polite"></span>`;
+  }
+
+  /* ---------- 志愿体检 + 模拟投档 ---------- */
+  function analyze(){
+    const si = scoreInfo();
+    const score = si.state === 'ok' ? si.value : null;
+    const sc = state.scenario;
+    const seen = new Map();
+    const slots = state.slots.map((s, i) => {
+      const idx = s.school && s.major ? findMajor(s.school, s.major) : -1;
+      const m = idx >= 0 ? M[idx] : null;
+      const line = m ? lineOf(m, sc) : null;
+      const delta = m && score != null ? score - line : null;
+      let dupOf = -1;
+      if (m) {
+        const key = s.school + '\u0001' + s.major;
+        if (seen.has(key)) dupOf = seen.get(key); else seen.set(key, i);
+      }
+      return {
+        i, school: s.school, major: s.major, m, line, delta,
+        tone: delta != null ? toneOf(delta) : null,
+        filled: !!m, dupOf, valid: !!m && dupOf < 0, status: ''
+      };
+    });
+    const filledCount = slots.filter(x => x.filled).length;
+    const incomplete = slots.filter(x => x.school && !x.major).length;
+    const dups = slots.filter(x => x.dupOf >= 0);
+    const valid = slots.filter(x => x.valid);
+    const warnings = [];
+    let outcome;
+
+    if (si.state === 'empty') outcome = {kind: 'need-score'};
+    else if (si.state === 'invalid') outcome = {kind: 'bad-score'};
+    else if (score < CONTROL_LINE) outcome = {kind: 'under-control'};
+    else if (!filledCount && incomplete > 0) outcome = {kind: 'incomplete'};
+    else if (!filledCount) outcome = {kind: 'empty'};
+    else {
+      // 只要填了完整志愿，首次出现的院校专业一定有效，所以 valid 至少有一个
+      let hit = null;
+      for (const x of slots) {
+        if (x.dupOf >= 0) { x.status = 'invalid'; continue; }
+        if (!x.valid) continue;
+        if (score >= x.line) { x.status = 'hit'; hit = x; break; }
+        x.status = 'miss';
+      }
+      outcome = hit ? {kind: 'hit', slot: hit} : {kind: 'miss'};
+    }
+
+    if (si.state === 'ok' && score >= CONTROL_LINE && filledCount > 0) {
+      if (dups.length) {
+        warnings.push({
+          tone: 'danger', title: '重复志愿无效',
+          text: dups.map(x => `${LETTERS[x.i]} 与 ${LETTERS[x.dupOf]} 完全相同`).join('；') +
+            '。同一个「院校 + 专业」只按首次出现检索一次，后面的重复项等于浪费一个志愿位。'
+        });
+      }
+      if (incomplete > 0) {
+        const where = state.slots.map((s, i) => s.school && !s.major ? LETTERS[i] : '').filter(Boolean).join('、');
+        warnings.push({tone: 'info', title: '有志愿还没选专业', text: `${where} 只选了院校、未选专业，不会进入检索；补选专业或清空该行。`});
+      }
+      if (valid.length) {
+        const inv = [];
+        for (let a = 0; a < valid.length; a++) {
+          for (let b = a + 1; b < valid.length; b++) {
+            if (valid[b].line > valid[a].line) { inv.push([valid[a], valid[b]]); break; }
+          }
+        }
+        if (inv.length) {
+          const early = inv[0][0], later = inv[0][1];
+          warnings.push({
+            tone: 'warn', title: '志愿顺序倒挂',
+            text: `${LETTERS[early.i]} 志愿预估线 ${early.line} 分，低于排在后面的 ${LETTERS[later.i]} 志愿（${later.line} 分）：一旦达到 ${LETTERS[early.i]} 线就会先被录取，后面的更高目标不再检索。` +
+              (inv.length > 1 ? `共有 ${inv.length} 个志愿排在比它分线更高的志愿之前。` : '') + '平行志愿建议按预估线从高到低排列。'
+          });
+        }
+        const hasSafe = valid.some(x => x.delta >= 15);
+        if (!hasSafe) {
+          const hasSteady = valid.some(x => x.delta >= 8);
+          warnings.push(hasSteady
+            ? {tone: 'warn', title: '缺少保底志愿', text: '没有志愿高出当前情景预估线 15 分及以上。若分数线整体上移，仍可能滑档。建议在末尾放 1–2 所更稳的院校专业，并切到「保守」情景再核对一次。'}
+            : {tone: 'warn', title: '没有稳妥或保底志愿', text: '所有有效志愿都低于预估线，或只高出不到 8 分。建议按「冲、稳、保」拉开梯度，末尾至少留一个高出预估线 15 分以上的选择。'});
+        }
+        const cnt = {};
+        valid.forEach(x => { cnt[x.school] = (cnt[x.school] || 0) + 1; });
+        Object.keys(cnt).forEach(name => {
+          if (cnt[name] >= 3) warnings.push({tone: 'info', title: '同一所院校占了多个志愿', text: `${name} 占了 ${cnt[name]} 个志愿。规则允许同校不同专业分别填报，但同校专业线往往同向波动，建议分散到更多院校。`});
+        });
+        const far = valid.filter(x => x.delta <= -9);
+        if (far.length >= 3) warnings.push({tone: 'info', title: '多个志愿差距偏大', text: `有 ${far.length} 个志愿低于当前情景预估线 9 分及以上，命中希望较小，可考虑换成更贴近分数或更稳的选择。`});
+      }
+    }
+    return {scoreState: si.state, score, slots, filledCount, incomplete, dups, valid, warnings, outcome};
+  }
+
+  /* ---------- 参考草表 ---------- */
+  function makeDraft(score){
+    const sc = state.scenario;
+    const items = M.map((m, idx) => {
+      const line = lineOf(m, sc);
+      return {idx, school: m.school, major: m.major, line, delta: score - line};
+    });
+    const picked = [], used = new Set(), cnt = {};
+    const byLineDesc = (a, b) => b.line - a.line || a.idx - b.idx;
+    function take(pool, n, cap){
+      let taken = 0;
+      for (const x of pool) {
+        if (taken >= n || picked.length >= 8) break;
+        if (used.has(x.idx)) continue;
+        if (cap && (cnt[x.school] || 0) >= cap) continue;
+        picked.push(x); used.add(x.idx); cnt[x.school] = (cnt[x.school] || 0) + 1; taken++;
+      }
+      return taken;
+    }
+    const reach = items.filter(x => x.delta >= -8 && x.delta <= -1).sort(byLineDesc);
+    const steady = items.filter(x => x.delta >= 8 && x.delta <= 14).sort(byLineDesc);
+    const edge = items.filter(x => x.delta >= 0 && x.delta <= 7).sort(byLineDesc);
+    const safe = items.filter(x => x.delta >= 15).sort(byLineDesc);
+    // 冲 2 个；稳优先 3 个（不足时用临界档补）；保 3 个；尽量分散院校（同校先不超过 2 个）
+    take(reach, 2, 2);
+    const steadyN = take(steady, 3, 2);
+    take(edge, steadyN < 3 ? 3 - steadyN : 0, 2);
+    take(safe, 3, 2);
+    if (picked.length < 8) {
+      for (const pool of [reach, steady, edge, safe]) take(pool, 8 - picked.length, 0);
+    }
+    if (picked.length < 8) {
+      const rest = items.slice().sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || b.line - a.line || a.idx - b.idx);
+      take(rest, 8 - picked.length, 0);
+    }
+    picked.sort(byLineDesc);
+    return picked.slice(0, 8);
+  }
+
+  /* ---------- 结果渲染 ---------- */
+  function slotInfoHTML(x, a){
+    if (!x.school) return '';
+    const sch = schoolOf(x.school);
+    if (!x.m) {
+      const n = M.filter(m => m.school === x.school).length;
+      return `<div class="vol-info__meta">${esc(sch ? `${sch.city} · ${sch.nature}` : x.school)} · 该校有 ${n} 个财经类专业可选，请选定一个专业</div>`;
+    }
+    const m = x.m;
+    const isDup = x.dupOf >= 0;
+    const hasDelta = a.scoreState === 'ok' && x.delta != null;
+    const showTopLine = !isDup && !hasDelta;
+    let top = '';
+    if (isDup) top += `<span class="vol-pill vol-tone-far">重复</span><span class="vol-delta-note">与 ${LETTERS[x.dupOf]} 志愿相同 · 不参与检索</span>`;
+    else if (hasDelta) top += `<span class="vol-pill vol-tone-${x.tone}">${TONE[x.tone].label}</span><span class="vol-delta">${signed(x.delta)} 分</span>`;
+    if (showTopLine) top += `<span class="vol-line">当前情景预估线 <b>${x.line}</b> 分</span>`;
+    const parts = [];
+    if (!showTopLine) parts.push(`预估线 ${x.line} 分`);
+    parts.push(esc(sch ? sch.city : ''), esc(sch ? sch.nature : ''), `27计划 ${m.p27} 人`, `学费 ${fmt(m.fee)} 元/年`);
+    parts.push(m.s26 != null ? `26线 ${m.s26} 分` : '首年新增');
+    parts.push(m.lang === '限英语' ? '限英语' : '外语不限');
+    return `<div class="vol-info__top">${top}</div><div class="vol-info__meta">${parts.join(' · ')}</div>` +
+      (m.remark ? `<div class="vol-info__remark">注：${esc(m.remark)}</div>` : '');
+  }
+  function traceRow(x, cls, status){
+    return `<li class="vol-trace__item ${cls}"><span class="vol-trace__letter">${LETTERS[x.i]}</span><span class="vol-trace__name">${esc(x.school)} · ${esc(x.major)}</span><span class="vol-trace__state">${status}</span></li>`;
+  }
+  function traceHTML(a){
+    const o = a.outcome;
+    if (o.kind !== 'hit' && o.kind !== 'miss') return '';
+    let rows = '';
+    if (o.kind === 'hit') {
+      const hi = o.slot.i;
+      for (const x of a.slots) {
+        if (x.i > hi) break;
+        if (x.status === 'hit') rows += traceRow(x, 'is-hit', `达线 ${signed(x.delta)} 分 · 拟投档`);
+        else if (x.status === 'miss') rows += traceRow(x, 'is-miss', `未达线 · 差 ${x.line - a.score} 分`);
+        else if (x.status === 'invalid') rows += traceRow(x, 'is-invalid', '重复 · 无效');
+      }
+      const after = a.slots.filter(x => x.i > hi && x.filled).map(x => LETTERS[x.i]);
+      if (after.length) rows += `<li class="vol-trace__item is-skip">${after.join('、')} 志愿不再检索</li>`;
+    } else {
+      for (const x of a.slots) {
+        if (x.status === 'miss') rows += traceRow(x, 'is-miss', `未达线 · 差 ${x.line - a.score} 分`);
+        else if (x.status === 'invalid') rows += traceRow(x, 'is-invalid', '重复 · 无效');
+      }
+    }
+    return rows ? `<ol class="vol-trace" aria-label="逐志愿检索过程">${rows}</ol>` : '';
+  }
+  function warnsHTML(a){
+    if (!a.warnings.length) {
+      if (!a.valid.length) return '';
+      return `<div class="vol-warns"><h3 class="vol-subhead">志愿体检</h3><ul class="vol-warn-list"><li class="vol-warn vol-warn--ok"><div><b>梯度暂时没有发现明显问题</b><p>顺序按预估线从高到低，且留有高出预估线 15 分以上的保底。最终仍以正式投档为准。</p></div></li></ul></div>`;
+    }
+    const urgent = a.warnings.some(w => w.tone === 'danger' || w.tone === 'warn');
+    return `<div class="vol-warns"><h3 class="vol-subhead">志愿体检${urgent ? '' : ' · 提醒'}</h3><ul class="vol-warn-list">` +
+      a.warnings.map(w => `<li class="vol-warn vol-warn--${w.tone}"><div><b>${esc(w.title)}</b><p>${esc(w.text)}</p></div></li>`).join('') +
+      `</ul></div>`;
+  }
+  const FINE = '预估线为主观模型测算，非官方投档线，不代表正式录取结果。仅模拟平行志愿首轮，不含征求、服从、降分及院校退档审核。';
+
+  function resultHTML(a){
+    const o = a.outcome;
+    const label = scenLabel();
+    if (o.kind === 'need-score') {
+      return `<div class="vol-res vol-res--idle">
+        <p class="vol-res__kicker">模拟结果</p>
+        <h2 class="vol-res__title">先输入预估分</h2>
+        <p class="vol-res__desc">分数是模拟投档的起点。填好分数后，这里会实时显示你会在哪一个志愿、哪所学校的哪个专业达线。</p>
+        <ol class="vol-steps">
+          <li><b>填预估分</b><span>满分 500 分；可先用最近一次模考成绩，或偏保守地估一个分数。</span></li>
+          <li><b>排好 A–H 志愿</b><span>每个志愿 = 1 所院校 + 1 个专业，共 8 个；可一键生成参考草表再逐项修改。</span></li>
+          <li><b>看模拟投档</b><span>从 A 到 H 依次检索，第一个达线的志愿即拟投档，后面的志愿不再检索。</span></li>
+        </ol>
+        <p class="vol-res__fine">${FINE}</p>
+      </div>`;
+    }
+    if (o.kind === 'bad-score') {
+      return `<div class="vol-res vol-res--warn">
+        <p class="vol-res__kicker">模拟结果</p>
+        <h2 class="vol-res__title">预估分超出范围</h2>
+        <p class="vol-res__desc">专转本统考总分满分 <strong>${FULL_SCORE} 分</strong>，请填写 0–${FULL_SCORE} 的整数。改好分数后会自动重新模拟。</p>
+        <p class="vol-res__fine">${FINE}</p>
+      </div>`;
+    }
+    if (o.kind === 'under-control') {
+      return `<div class="vol-res vol-res--warn">
+        <p class="vol-res__kicker">模拟结果 · ${label}情景</p>
+        <h2 class="vol-res__title">低于省控线参考</h2>
+        <p class="vol-res__desc"><strong>${a.score} 分</strong>低于 2026 年财经类省控线参考 ${CONTROL_LINE} 分，还差 <strong>${CONTROL_LINE - a.score} 分</strong>。按上一年的门槛，未达省控线无法投档；2027 年省控线由官方划定，请以公布为准。</p>
+        <div class="vol-next"><b>现在能做什么</b><ol><li>先把目标定在过线以上，再谈院校梯度。</li><li>下方每个已选专业仍会显示与预估线的分差，可以当作提分坐标。</li></ol></div>
+        <p class="vol-res__fine">${FINE}</p>
+      </div>`;
+    }
+    if (o.kind === 'incomplete') {
+      return `<div class="vol-res vol-res--idle">
+        <p class="vol-res__kicker">模拟结果 · ${label}情景</p>
+        <h2 class="vol-res__title">院校已选，还差专业</h2>
+        <p class="vol-res__desc">每个志愿必须同时包含 <strong>1 所院校 + 1 个专业</strong>才参与模拟。把对应志愿的专业选上，或先清空这个院校。</p>
+        <p class="vol-res__fine">${FINE}</p>
+      </div>`;
+    }
+    if (o.kind === 'empty') {
+      return `<div class="vol-res vol-res--idle">
+        <p class="vol-res__kicker">模拟结果 · ${label}情景</p>
+        <h2 class="vol-res__title">还没有填报志愿</h2>
+        <p class="vol-res__desc">当前预估分 <strong>${a.score} 分</strong>，高出 2026 省控线参考 ${a.score - CONTROL_LINE} 分。在志愿表里选好院校与专业，或点「生成参考草表」按当前分数搭一份冲稳保草稿。</p>
+        <p class="vol-res__fine">${FINE}</p>
+      </div>`;
+    }
+    if (o.kind === 'hit') {
+      const s = o.slot, L = LETTERS[s.i], t = TONE[s.tone];
+      const later = a.slots.filter(x => x.i > s.i && x.filled).map(x => LETTERS[x.i]);
+      const tail = later.length ? `后面的 ${later.join('、')} 志愿不再检索。` : '这是最后一个志愿，投档后本轮检索结束。';
+      return `<div class="vol-res vol-res--hit">
+        <p class="vol-res__kicker">模拟结果 · ${label}情景</p>
+        <div class="vol-res__hero">
+          <span class="vol-res__badge" aria-hidden="true">${L}</span>
+          <div><h2 class="vol-res__title">拟投档 · ${L} 志愿</h2><p class="vol-res__school">${esc(s.school)}</p><p class="vol-res__major">${esc(s.major)}</p></div>
+        </div>
+        <div class="vol-res__stats" role="group" aria-label="分数对照">
+          <div class="vol-res__stat"><small>你的预估分</small><b>${a.score}</b></div>
+          <div class="vol-res__stat"><small>专业预估线</small><b>${s.line}</b></div>
+          <div class="vol-res__stat"><small>分差</small><b class="${s.delta > 0 ? 'is-pos' : ''}">${signed(s.delta)}</b></div>
+        </div>
+        <p class="vol-res__desc">按预估线，你在 <strong>${L} 志愿</strong>首次达线（${signed(s.delta)} 分，${t.label}）。平行志愿一轮投档：${tail}${s.delta < 8 ? '分差较薄，建议再核对保守情景。' : ''}</p>
+        ${traceHTML(a)}
+        ${warnsHTML(a)}
+        <p class="vol-res__fine">${FINE}</p>
+      </div>`;
+    }
+    // miss
+    const misses = a.slots.filter(x => x.status === 'miss');
+    let nearest = misses[0];
+    for (const x of misses) { if (x.line - a.score < nearest.line - a.score) nearest = x; }
+    const gap = nearest ? nearest.line - a.score : 0;
+    return `<div class="vol-res vol-res--miss">
+      <p class="vol-res__kicker">模拟结果 · ${label}情景</p>
+      <h2 class="vol-res__title">首轮未达线，预计滑档</h2>
+      <p class="vol-res__desc">按当前志愿表，<strong>${a.valid.length} 个有效志愿</strong>都没有达到预估线。${nearest ? `最接近的是 ${LETTERS[nearest.i]} 志愿（${esc(nearest.school)} · ${esc(nearest.major)}），还差 <strong>${gap} 分</strong>。` : ''}</p>
+      ${traceHTML(a)}
+      <div class="vol-next"><b>平行志愿未投档，还有后续轮次可以关注（参照 2026 年办法）</b><ol>
+        <li><b>征求平行志愿</b>：首轮录取结束后，官方会公布未完成计划的院校专业；达到省控线且未被录取的考生可再填 A–C 三个征求志愿。</li>
+        <li><b>服从志愿与降分录取</b>：征求结束后还有院校服从志愿；部分未完成计划的院校可申请线下 10 分以内降分。具体以当年通知为准。</li>
+        <li><b>调整本表</b>：把偏高的志愿换成更稳的选择，或切到「保守」情景重新核对保底。</li>
+      </ol></div>
+      ${warnsHTML(a)}
+      <p class="vol-res__fine">${FINE}</p>
+    </div>`;
+  }
+
+  function srSummary(a){
+    const o = a.outcome;
+    if (o.kind === 'hit') return `模拟结果：拟投档至 ${LETTERS[o.slot.i]} 志愿，${o.slot.school} ${o.slot.major}，分差 ${signed(o.slot.delta)} 分。`;
+    if (o.kind === 'miss') return '模拟结果：平行志愿首轮未达线，预计滑档。';
+    if (o.kind === 'need-score') return '模拟结果：请先输入预估分。';
+    if (o.kind === 'bad-score') return '预估分需在 0 到 500 之间。';
+    if (o.kind === 'under-control') return `预估分低于 2026 年省控线参考 ${CONTROL_LINE} 分。`;
+    if (o.kind === 'empty') return '还没有填报志愿。';
+    if (o.kind === 'incomplete') return '院校已选，还差专业。';
+    return '';
+  }
+
+  /* ---------- 界面同步 ---------- */
+  function setMsg(text, tone){
+    if (!els || !els.msg) return;
+    els.msg.textContent = text || '';
+    els.msg.className = 'vol-msg' + (tone ? ' is-' + tone : '');
+    clearTimeout(msgTimer);
+    if (text) {
+      msgTimer = setTimeout(() => {
+        if (els && els.msg && !els.msg.classList.contains('is-error')) { els.msg.textContent = ''; els.msg.className = 'vol-msg'; }
+      }, tone === 'error' ? 8000 : 5000);
+    }
+  }
+  function cancelArmed(){
+    if (armed) { armed = null; clearTimeout(armTimer); }
+  }
+  function setArmed(kind){
+    cancelArmed();
+    armed = kind;
+    if (kind) {
+      armTimer = setTimeout(() => { armed = null; if (lastA) updateButtons(lastA); }, 6000);
+    }
+    if (lastA) updateButtons(lastA);
+  }
+  function updateButtons(a){
+    if (!els || !a) return;
+    const filled = a.filledCount;
+    els.copy.hidden = filled === 0;
+    els.clear.hidden = !hasSchoolDraft();
+    els.copy.textContent = copyFlash ? '已复制' : '复制志愿表';
+    els.autoLabel.textContent = armed === 'auto' ? '再点一次：覆盖并生成' : (filled > 0 ? '重新生成参考草表' : '生成参考草表');
+    els.clear.textContent = armed === 'clear' ? '再点一次清空' : '清空志愿';
+    els.auto.classList.toggle('is-armed', armed === 'auto');
+    els.clear.classList.toggle('is-armed', armed === 'clear');
+  }
+  function rebuildMajorSelect(i){
+    const s = state.slots[i], sel = els.majorSel[i];
+    sel.disabled = !s.school;
+    sel.innerHTML = majorOptionsHTML(s.school);
+    const list = s.school ? M.filter(m => m.school === s.school) : [];
+    sel.value = s.major && list.some(m => m.major === s.major) ? s.major : '';
+    if (sel.value !== s.major) s.major = sel.value;
+    sel.classList.toggle('is-placeholder', !sel.value);
+  }
+  function syncSlotsFromState(){
+    for (let i = 0; i < 8; i++) {
+      const s = state.slots[i];
+      els.schoolSel[i].value = s.school;
+      els.schoolSel[i].classList.toggle('is-placeholder', !s.school);
+      rebuildMajorSelect(i);
+    }
+  }
+  function updateAssessment(){
+    const a = analyze();
+    lastA = a;
+    const bad = a.scoreState === 'invalid';
+    els.scoreErr.hidden = !bad;
+    els.scoreBox.classList.toggle('is-invalid', bad);
+    els.score.setAttribute('aria-invalid', bad ? 'true' : 'false');
+    els.scenBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.volSc === state.scenario)));
+    a.slots.forEach(x => {
+      const li = els.slotEls[x.i];
+      li.classList.toggle('is-filled', x.filled);
+      li.classList.toggle('is-dup', x.dupOf >= 0);
+      li.classList.toggle('is-hit', a.outcome.kind === 'hit' && a.outcome.slot.i === x.i);
+      els.infoEls[x.i].innerHTML = slotInfoHTML(x, a);
+    });
+    els.count.innerHTML = `已填 <b>${a.filledCount}</b> / 8` +
+      (a.dups.length ? ` · <span class="vol-count-dup">${a.dups.length} 个重复无效</span>` : (a.incomplete ? ` · ${a.incomplete} 个待选专业` : ''));
+    els.result.innerHTML = resultHTML(a);
+    updateButtons(a);
+    clearTimeout(srTimer);
+    srTimer = setTimeout(() => { if (els && els.sr) els.sr.textContent = srSummary(a); }, 450);
+  }
+
+  /* ---------- 复制 ---------- */
+  function copyText(a){
+    const lines = [
+      '2027 江苏专转本财经类 · 模拟志愿表（草稿）',
+      `预估分：${a.scoreState === 'ok' ? a.score + ' 分' : '未填'}｜情景：${scenLabel()}｜平行志愿 A–H（每志愿 = 1 所院校 + 1 个专业）`
+    ];
+    a.slots.forEach(x => {
+      if (!x.filled) return;
+      let tag;
+      if (x.dupOf >= 0) tag = '重复无效';
+      else if (x.delta == null) tag = `预估线 ${x.line}，未填预估分`;
+      else tag = `${TONE[x.tone].label}，分差 ${signed(x.delta)}`;
+      lines.push(`${LETTERS[x.i]}  ${x.school} · ${x.major}（预估线 ${x.line}，${tag}）`);
+    });
+    if (!a.filledCount) lines.push('（尚未填报志愿）');
+    let res;
+    switch (a.outcome.kind) {
+      case 'hit': res = `拟投档至 ${LETTERS[a.outcome.slot.i]} 志愿：${a.outcome.slot.school} · ${a.outcome.slot.major}（达线 ${signed(a.outcome.slot.delta)} 分）`; break;
+      case 'miss': res = '平行志愿首轮未达线，预计滑档'; break;
+      case 'under-control': res = `低于 2026 省控线参考 ${CONTROL_LINE} 分，不进入模拟投档`; break;
+      case 'incomplete': res = '院校已选但未选专业，尚未模拟'; break;
+      case 'empty': res = '尚未填报志愿，未模拟'; break;
+      default: res = '预估分无效或未填，未模拟';
+    }
+    lines.push('', `模拟结果：${res}`);
+    if (a.warnings.length) lines.push(`志愿体检：${a.warnings.map(w => w.title).join('；')}`);
+    lines.push('', '注：预估线为模型测算，非官方投档线；仅模拟平行志愿首轮，正式填报以江苏省教育考试院为准。');
+    return lines.join('\n');
+  }
+  async function onCopy(){
+    const a = lastA || analyze();
+    const text = copyText(a);
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true; }
+    } catch (e) { ok = false; }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+        ok = document.execCommand('copy'); ta.remove();
+      } catch (e) { ok = false; }
+    }
+    if (ok) {
+      copyFlash = true; updateButtons(a);
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { copyFlash = false; if (lastA) updateButtons(lastA); }, 2000);
+      setMsg('已复制志愿表文本，可以粘贴到备忘录或发给家人参考。', 'ok');
+    } else {
+      setMsg('当前浏览器不允许自动复制，请稍后再试或手动记录志愿表。', 'error');
+    }
+  }
+
+  /* ---------- 交互 ---------- */
+  function onAuto(){
+    const si = scoreInfo();
+    if (si.state === 'empty') { setMsg('先输入预估分（0–500），再生成参考草表。', 'error'); els.score.focus(); return; }
+    if (si.state === 'invalid') { setMsg(`预估分需在 0–${FULL_SCORE} 之间，改好后再生成。`, 'error'); els.score.focus(); return; }
+    if (si.value < CONTROL_LINE) { setMsg(`低于 2026 省控线参考 ${CONTROL_LINE} 分，暂不生成草表；可以先手动了解各专业线，把精力放在提分上。`, 'error'); return; }
+    if (hasSchoolDraft() && armed !== 'auto') {
+      setArmed('auto');
+      setMsg('再点一次「覆盖并生成」将按当前预估分和情景重排，并覆盖现有志愿。', 'info');
+      return;
+    }
+    const draft = makeDraft(si.value);
+    if (!draft.length) { setMsg('当前条件下没有可生成的志愿，请检查分数。', 'error'); return; }
+    state.slots = Array.from({length: 8}, (_, i) => draft[i] ? {school: draft[i].school, major: draft[i].major} : {school: '', major: ''});
+    cancelArmed(); copyFlash = false;
+    save(); syncSlotsFromState(); updateAssessment();
+    setMsg(`已按${scenLabel()}情景生成 ${draft.length} 个参考志愿：高分线在前、尽量分散院校，可逐项调整。`, 'ok');
+  }
+  function onClear(){
+    if (!hasSchoolDraft()) return;
+    if (armed !== 'clear') {
+      setArmed('clear');
+      setMsg('再点一次「清空志愿」会清掉 A–H 全部院校与专业（预估分和情景保留）。', 'info');
+      return;
+    }
+    state.slots = Array.from({length: 8}, () => ({school: '', major: ''}));
+    cancelArmed(); copyFlash = false;
+    save(); syncSlotsFromState(); updateAssessment();
+    setMsg('已清空全部志愿，预估分和情景保留。', 'ok');
+  }
+  function bind(){
+    els.score.addEventListener('input', () => {
+      const digits = els.score.value.replace(/\D/g, '').slice(0, 3);
+      if (els.score.value !== digits) els.score.value = digits;
+      state.score = digits;
+      cancelArmed(); copyFlash = false;
+      if (els.msg.classList.contains('is-error')) setMsg('');
+      save(); updateAssessment();
+    });
+    els.score.addEventListener('blur', () => {
+      if (/^\d{1,3}$/.test(state.score) && Number(state.score) <= FULL_SCORE) {
+        const norm = String(Number(state.score));
+        if (norm !== state.score) { state.score = norm; els.score.value = norm; save(); updateAssessment(); }
+      }
+    });
+    root.addEventListener('change', e => {
+      const ss = e.target.closest('[data-vol-school]');
+      if (ss) {
+        const i = Number(ss.dataset.volSchool);
+        state.slots[i] = {school: ss.value, major: ''};
+        ss.classList.toggle('is-placeholder', !ss.value);
+        cancelArmed(); copyFlash = false;
+        if (!els.msg.classList.contains('is-error')) setMsg('');
+        rebuildMajorSelect(i); save(); updateAssessment();
+        return;
+      }
+      const ms = e.target.closest('[data-vol-major]');
+      if (ms) {
+        const i = Number(ms.dataset.volMajor);
+        state.slots[i].major = ms.value;
+        ms.classList.toggle('is-placeholder', !ms.value);
+        cancelArmed(); copyFlash = false;
+        if (!els.msg.classList.contains('is-error')) setMsg('');
+        save(); updateAssessment();
+      }
+    });
+    root.addEventListener('click', e => {
+      const sb = e.target.closest('[data-vol-sc]');
+      if (sb) {
+        if (state.scenario === sb.dataset.volSc) return;
+        state.scenario = sb.dataset.volSc;
+        cancelArmed(); copyFlash = false;
+        if (!els.msg.classList.contains('is-error')) setMsg('');
+        save();
+        for (let i = 0; i < 8; i++) rebuildMajorSelect(i);
+        updateAssessment();
+        return;
+      }
+      if (e.target.closest('#volAuto')) { onAuto(); return; }
+      if (e.target.closest('#volCopy')) { onCopy(); return; }
+      if (e.target.closest('#volClear')) { onClear(); }
+    });
+  }
+  function cacheEls(){
+    const q = s => root.querySelector(s);
+    const qa = s => Array.from(root.querySelectorAll(s));
+    els = {
+      score: q('#volScore'), scoreBox: q('#volScoreBox'), scoreErr: q('#volScoreErr'),
+      scenBtns: qa('[data-vol-sc]'),
+      slotEls: qa('.vol-slot'),
+      schoolSel: qa('[data-vol-school]'), majorSel: qa('[data-vol-major]'), infoEls: qa('.vol-slot__info'),
+      count: q('#volCount'), auto: q('#volAuto'), autoLabel: q('#volAutoLabel'), copy: q('#volCopy'), clear: q('#volClear'),
+      msg: q('#volMsg'), result: q('#volResult'), sr: q('#volSr')
+    };
+  }
+  function render(){
+    const r = document.getElementById('screen-volunteer');
+    if (!r) return;
+    root = r;
+    if (!root.dataset.volReady) {
+      load();
+      root.innerHTML = skeleton();
+      cacheEls(); bind();
+      root.dataset.volReady = '1';
+    }
+    syncSlotsFromState();
+    updateAssessment();
+  }
+  return {render};
+})();
+const renderVolunteer = VOL.render;
+
 /* ---------- 标签切换 ---------- */
+const TABS = ['overview','majors','schools','method','map','volunteer'];
 let current = 'overview';
 function switchTab(name){
-  if (!['overview','majors','schools','method','map'].includes(name)) return;
+  if (!TABS.includes(name)) return;
   current = name;
   document.body.classList.toggle('map-tab-active', name === 'map');
+  document.body.classList.toggle('vol-tab-active', name === 'volunteer');
   $$('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
   $$('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === name ? 'page' : 'false'));
   window.scrollTo({top:0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
@@ -1359,12 +2255,12 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- 初始化 ---------- */
-renderOverview(); renderMajors(); renderSchools(); renderMethod();
+renderOverview(); renderMajors(); renderSchools(); renderMethod(); renderVolunteer();
 const initial = (location.hash || '').replace('#','');
-switchTab(['overview','majors','schools','method','map'].includes(initial) ? initial : 'overview');
+switchTab(TABS.includes(initial) ? initial : 'overview');
 window.addEventListener('hashchange', () => {
   const name = (location.hash || '').replace('#','');
-  switchTab(['overview','majors','schools','method','map'].includes(name) ? name : 'overview');
+  switchTab(TABS.includes(name) ? name : 'overview');
 });
 })();
 </script>
