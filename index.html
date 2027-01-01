@@ -775,12 +775,14 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 
 /* 结果在前（窄屏即时反馈），宽屏挪到右侧并吸顶 */
 .vol-layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"result" "list";gap:14px;align-items:start}
-.vol-result{grid-area:result;min-width:0}
+.vol-side{grid-area:result;min-width:0;display:flex;flex-direction:column;gap:12px}
+.vol-side > [hidden]{display:none!important}
+.vol-result{min-width:0}
 .vol-list{grid-area:list;min-width:0}
 @media (min-width:1280px){
   #screen-volunteer.active{max-width:1160px;padding-left:32px;padding-right:32px}
   .vol-layout{grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"list result";gap:20px}
-  .vol-result{position:sticky;top:24px}
+  .vol-side{position:sticky;top:24px}
   .vol-list-head{margin-top:0}
 }
 
@@ -857,13 +859,18 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .vol-msg.is-ok{color:var(--vol-safe-fg);font-weight:500}
 
 .vol-slots{list-style:none;margin:0;padding:0;background:var(--bg-cell);border-radius:var(--radius-lg);overflow:hidden}
-.vol-slot{position:relative;display:flex;gap:10px;padding:12px;transition:background .2s ease}
+.vol-slot{position:relative;display:flex;gap:10px;padding:12px;transition:background .2s ease;cursor:pointer}
 .vol-slot + .vol-slot::before{content:"";position:absolute;top:0;left:50px;right:0;height:.5px;background:var(--separator)}
-.vol-letter{flex:none;width:28px;height:28px;margin-top:8px;border-radius:9px;display:flex;align-items:center;justify-content:center;
-  background:var(--fill-2);color:var(--label-2);font:700 var(--text-subhead)/1 var(--font);transition:background .2s ease,color .2s ease}
+.vol-letter{position:relative;flex:none;width:28px;height:28px;margin-top:8px;padding:0;border:0;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  background:var(--fill-2);color:var(--label-2);font:700 var(--text-subhead)/1 var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background .2s ease,color .2s ease,transform .12s ease}
+.vol-letter::after{content:"";position:absolute;inset:-8px;border-radius:12px}
+.vol-letter:active{transform:scale(.94)}
 .vol-slot.is-filled .vol-letter{background:var(--accent-fill);color:#fff}
 .vol-slot.is-hit{background:color-mix(in srgb,var(--accent) 7%,var(--bg-cell))}
 .vol-slot.is-dup .vol-letter{background:var(--vol-far-bg);color:var(--vol-far-fg)}
+.vol-slot.is-focused{box-shadow:inset 3px 0 0 var(--accent)}
+.vol-slot.is-focused .vol-letter{box-shadow:0 0 0 2px var(--bg-cell),0 0 0 4px var(--accent)}
 .vol-slot__main{flex:1;min-width:0}
 .vol-pickers{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 @media (min-width:640px){
@@ -880,6 +887,8 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 
 .vol-slot__info{margin-top:8px}
 .vol-slot__info:empty{display:none}
+.vol-slot__info.is-clickable{cursor:pointer;border-radius:8px}
+.vol-slot__info.is-clickable:hover .vol-cat{box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-text)}
 .vol-info__top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vol-line{font-size:var(--text-footnote);line-height:1.25rem;color:var(--label-2);font-variant-numeric:tabular-nums}
 .vol-line b{color:var(--label);font-weight:600}
@@ -906,6 +915,70 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .vol-rules .acc-body p b{font-weight:600}
 .vol-foot{font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2);margin:10px 4px 0}
 .vol-foot a{color:var(--accent-text)}
+
+/* ---------- 右侧详情：该志愿院校与该专业历年分数 ---------- */
+.vol-detail__top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.vol-detail__top .vol-res__kicker{margin:0}
+.vol-detail__back{border:0;border-radius:var(--radius-pill);background:var(--fill-2);color:var(--accent-text);font:600 var(--text-caption-1)/1 var(--font);
+  min-height:34px;padding:0 11px;cursor:pointer;white-space:nowrap;flex:none;-webkit-tap-highlight-color:transparent}
+.vol-detail__back:hover{background:var(--fill)}
+.vol-detail__school{font-size:var(--text-title-2);line-height:1.75rem;font-weight:700;letter-spacing:-.015em;margin:0}
+.vol-detail__tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.vol-detail__city{font-size:var(--text-footnote);color:var(--label-2)}
+.vol-detail__major{font-size:var(--text-title-3);line-height:1.5625rem;font-weight:700;letter-spacing:-.01em;margin:4px 0 0}
+.vol-detail__hero{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--fill-2);border-radius:14px;padding:10px 12px;margin-top:10px}
+.vol-detail__pred small{display:block;font-size:var(--text-caption-1);line-height:1rem;font-weight:600;color:var(--label-2)}
+.vol-detail__pred b{display:block;font-size:2rem;line-height:2.15rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.vol-detail__pred b span{font-size:var(--text-footnote);font-weight:600;color:var(--label-2);margin-left:3px;letter-spacing:0}
+.vol-detail__judge{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;min-width:0}
+.vol-detail__judge-top{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.vol-detail__judge b{font-size:var(--text-title-3);line-height:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.vol-detail__judge small{font-size:var(--text-caption-2);line-height:1rem;color:var(--label-2)}
+.vol-detail__scen{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2);font-variant-numeric:tabular-nums}
+.vol-detail__scen span{padding:2px 7px;border-radius:999px;background:var(--fill-2);white-space:nowrap}
+.vol-detail__scen span:first-child{padding-left:2px;background:none}
+.vol-detail__scen .is-on{color:var(--accent-text);background:rgba(0,122,255,.12);font-weight:600}
+.vol-detail__sec-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 7px}
+.vol-detail__sec-title h3{font-size:var(--text-footnote);line-height:1.2rem;font-weight:600;color:var(--label-2);letter-spacing:.02em;margin:0}
+.vol-detail__sec-title small{font-size:var(--text-caption-1);line-height:1rem;color:var(--label-2)}
+.vol-detail__years{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vol-year{background:var(--fill-2);border-radius:14px;padding:9px 9px 8px;min-width:0}
+.vol-year.is-forecast{background:rgba(0,122,255,.10);box-shadow:inset 0 0 0 1px rgba(0,122,255,.18)}
+.vol-year small{display:block;font-size:var(--text-caption-2);line-height:1rem;font-weight:600;color:var(--label-2);letter-spacing:.01em;white-space:nowrap}
+.vol-year b{display:block;font-size:1.5rem;line-height:1.8rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+.vol-year b i{font-style:normal;font-size:var(--text-caption-1);font-weight:600;color:var(--label-2);margin-left:2px;letter-spacing:0}
+.vol-year em{display:block;font-style:normal;font-size:var(--text-caption-2);line-height:1.05rem;color:var(--label-2);margin-top:2px;font-variant-numeric:tabular-nums}
+.vol-year__trend{font-weight:600}
+.vol-year.is-forecast small{color:var(--accent-text)}
+.vol-detail__note{font-size:var(--text-caption-1);line-height:1.2rem;color:var(--label-2);margin:8px 0 0}
+.vol-detail__facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.vol-detail__facts > div{background:var(--fill-2);border-radius:12px;padding:9px 10px;min-width:0}
+.vol-detail__facts span{display:block;font-size:var(--text-caption-1);line-height:1rem;color:var(--label-2)}
+.vol-detail__facts b{display:block;font-size:var(--text-subhead);line-height:1.3rem;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.vol-detail__facts b em{font-style:normal;font-size:var(--text-caption-1);font-weight:500;color:var(--label-2);white-space:nowrap}
+.vol-prose{background:var(--fill-2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.vol-prose b{display:block;font-size:var(--text-caption-1);font-weight:600;color:var(--label-2)}
+.vol-prose p{margin:3px 0 0;font-size:var(--text-footnote);line-height:1.3rem;color:var(--label)}
+.vol-school{margin:0;display:grid;gap:6px}
+.vol-school > div{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;font-size:var(--text-footnote);line-height:1.3rem}
+.vol-school dt{color:var(--label-2);margin:0}
+.vol-school dd{margin:0;color:var(--label)}
+.vol-detail__majors{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.vol-detail__majors li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--fill-2);border-radius:12px;padding:8px 12px;font-size:var(--text-subhead)}
+.vol-detail__majors li span em{font-style:normal;font-size:var(--text-caption-2);color:var(--vol-far-fg);background:var(--vol-far-bg);padding:2px 5px;border-radius:5px;margin-left:4px;font-weight:600}
+.vol-detail__majors li b{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent-text)}
+.vol-detail__majors li b small{font-size:var(--text-caption-1);font-weight:500;color:var(--label-2);margin-left:1px}
+.vol-detail__actions{display:flex;gap:8px;margin-top:12px}
+.vol-detail__actions .vol-btn{flex:1 1 0;min-width:0}
+.vol-detail__site{text-decoration:none}
+.vol-detail__fine{font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2);margin:10px 0 0;padding-top:8px;border-top:.5px solid var(--separator)}
+@media (prefers-color-scheme: dark){
+  .vol-detail__scen .is-on{background:rgba(10,132,255,.24)}
+  .vol-year.is-forecast{background:rgba(10,132,255,.2);box-shadow:inset 0 0 0 1px rgba(10,132,255,.32)}
+}
+@media (min-width:1280px){
+  .vol-res.vol-detail{max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+}
 .vol-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
 @media (max-width:899px){
@@ -1567,6 +1640,7 @@ const VOL = (() => {
     slots: Array.from({length: 8}, () => ({school: '', major: ''}))
   };
   let root = null, els = null, armed = null, armTimer = 0, msgTimer = 0, copyTimer = 0, srTimer = 0;
+  let focusSlot = null;                 // 桌面右侧详情当前对应的志愿序号（仅界面状态，不入草稿）
   let copyFlash = false, lastA = null;
 
   /* ---------- 基础取值 ---------- */
@@ -1650,7 +1724,7 @@ const VOL = (() => {
   }
   function slotHTML(i){
     return `<li class="vol-slot" data-slot="${i}">
-      <span class="vol-letter" aria-hidden="true">${LETTERS[i]}</span>
+      <button type="button" class="vol-letter" data-vol-detail="${i}" aria-label="查看 ${LETTERS[i]} 志愿的院校和专业信息" aria-controls="volDetail" aria-expanded="false" title="点击查看该志愿的院校与专业分数线">${LETTERS[i]}</button>
       <div class="vol-slot__main">
         <div class="vol-pickers">
           <div class="vol-select-wrap"><select class="vol-sel vol-sel--school" data-vol-school="${i}" aria-label="${LETTERS[i]} 志愿 · 院校">${schoolOptionsHTML()}</select>${ICON.down}</div>
@@ -1691,7 +1765,10 @@ const VOL = (() => {
     </section>
 
     <div class="vol-layout">
-      <section class="vol-result" id="volResult" role="region" aria-label="模拟结果"></section>
+      <div class="vol-side">
+        <section class="vol-result" id="volResult" role="region" aria-label="模拟结果"></section>
+        <section id="volDetail" hidden></section>
+      </div>
       <section class="vol-list" aria-label="平行志愿 A 至 H">
         <div class="vol-list-head">
           <h2>平行志愿 A–H</h2>
@@ -1963,6 +2040,96 @@ const VOL = (() => {
   }
   const FINE = '预估线为主观模型测算，非官方投档线，不代表正式录取结果。仅模拟平行志愿首轮，不含征求、服从、降分及院校退档审核。';
 
+  /* ---------- 志愿详情：右侧院校与专业分数线 ---------- */
+  function schoolInfoHTML(sch){
+    if (!sch) return '';
+    const rows = [];
+    if (sch.nature) rows.push(['办学性质', esc(sch.nature)]);
+    if (sch.city) rows.push(['所在城市', esc(sch.city)]);
+    const addr = sch.addrBrief || (sch.full && sch.full.addr) || '';
+    if (addr) rows.push(['校区地址', esc(addr)]);
+    const dorm = sch.dormBrief || (sch.full && sch.full.dorm) || '';
+    if (dorm) rows.push(['宿舍条件', esc(dorm)]);
+    const traffic = sch.trafficBrief || (sch.full && sch.full.traffic) || '';
+    if (traffic) rows.push(['交通参考', esc(traffic)]);
+    return `<dl class="vol-school">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  }
+  function detailHTML(i, a){
+    const x = a.slots[i], L = LETTERS[i], sc = state.scenario, sl = scenLabel();
+    const back = `<button type="button" class="vol-detail__back" data-vol-detail-back>返回模拟结果</button>`;
+    if (!x || !x.school) {
+      return `<div class="vol-res vol-detail vol-detail--empty">
+        <div class="vol-detail__top"><p class="vol-res__kicker">志愿 ${L} · 院校与专业信息</p>${back}</div>
+        <h2 class="vol-res__title">${L} 志愿还没有填报</h2>
+        <p class="vol-res__desc">先在左侧为 ${L} 志愿选择院校和专业，这里会自动显示该院校的办学信息，以及这个专业 2027 年的预估线和 2026、2025 年的投档线。</p>
+      </div>`;
+    }
+    const sch = schoolOf(x.school) || {};
+    if (!x.m) {
+      const list = M.map((m, idx) => ({m, idx})).filter(y => y.m.school === x.school)
+        .sort((p, q) => lineOf(q.m, sc) - lineOf(p.m, sc) || p.idx - q.idx);
+      const pub = sch.nature === '公办本科';
+      return `<div class="vol-res vol-detail vol-detail--school">
+        <div class="vol-detail__top"><p class="vol-res__kicker">志愿 ${L} · 院校信息</p>${back}</div>
+        <h2 class="vol-detail__school">${esc(x.school)}</h2>
+        <div class="vol-detail__tags"><span class="badge ${pub ? 'badge-pub' : 'badge-pri'}">${esc(sch.nature || '—')}</span>${sch.city ? `<span class="vol-detail__city">${esc(sch.city)}</span>` : ''}</div>
+        <p class="vol-res__desc">还差一个专业：请为 ${L} 志愿选定专业。该校财经类各专业 2027 年（${sl}情景）预估线如下：</p>
+        <ul class="vol-detail__majors">${list.map(({m}) => `<li><span>${esc(m.major)}${isNew(m) ? ' <em>新增</em>' : ''}</span><b>${lineOf(m, sc)}<small> 分</small></b></li>`).join('')}</ul>
+        <div class="vol-detail__sec-title"><h3>院校信息</h3><small>${esc(sch.city || '')}</small></div>
+        ${schoolInfoHTML(sch)}
+        ${sch.url ? `<div class="vol-detail__actions"><a class="vol-btn vol-btn--plain vol-detail__site" href="${esc(sch.url)}" target="_blank" rel="noopener">访问学校官网</a></div>` : ''}
+      </div>`;
+    }
+    const m = x.m, f = m.f || {};
+    const delta = x.delta;
+    const deltaText = delta == null ? '填入预估分后显示分差' : delta > 0 ? `高出预估线 ${delta} 分` : delta === 0 ? '刚好压线，分差 0 分' : `低于预估线 ${Math.abs(delta)} 分`;
+    const toneChip = x.tone ? `<span class="vol-pill vol-tone-${x.tone}">${TONE[x.tone].label}</span>` : '';
+    const d26 = m.s26 != null && m.s25 != null ? m.s26 - m.s25 : null;
+    const d27 = m.s26 != null ? x.line - m.s26 : null;
+    const sign = v => (v > 0 ? '+' : '') + v;
+    const url = m.url || sch.url || '';
+    const pub = x.cat && x.cat.nature === 'pub';
+    return `<div class="vol-res vol-detail">
+      <div class="vol-detail__top"><p class="vol-res__kicker">志愿 ${L} · 院校与专业信息</p>${back}</div>
+      <h2 class="vol-detail__school">${esc(m.school)}</h2>
+      <div class="vol-detail__tags">
+        <span class="badge ${pub ? 'badge-pub' : 'badge-pri'}">${pub ? '公办本科' : '民办/独立学院'}</span>
+        <span class="vol-cat">${pub ? '公办' : '民办'} · ${x.cat.band === 'high' ? '高分档' : '低分档'}</span>
+        ${sch.city ? `<span class="vol-detail__city">${esc(sch.city)}</span>` : ''}
+        ${isNew(m) ? '<span class="badge badge-new">首年新增</span>' : ''}
+      </div>
+      <p class="vol-detail__major">${esc(m.major)}</p>
+      <div class="vol-detail__hero">
+        <div class="vol-detail__pred"><small>2027 预估线 · ${sl}情景</small><b>${x.line}<span>分</span></b></div>
+        <div class="vol-detail__judge"><div class="vol-detail__judge-top">${toneChip} <b class="num">${delta == null ? '—' : signed(delta) + ' 分'}</b></div> <small>${deltaText}</small></div>
+      </div>
+      <div class="vol-detail__scen" aria-label="三情景预估线">
+        <span>三情景预估</span><span class="${sc === 'cons' ? 'is-on' : ''}">保守 ${f.cons ?? '—'}</span><span class="${sc === 'neu' ? 'is-on' : ''}">中性 ${f.neu ?? '—'}</span><span class="${sc === 'opt' ? 'is-on' : ''}">乐观 ${f.opt ?? '—'}</span>
+      </div>
+      <div class="vol-detail__sec-title"><h3>该专业历年投档线</h3><small>院校专业口径</small></div>
+      <div class="vol-detail__years">
+        <div class="vol-year is-forecast"><small>2027 预估</small><b>${x.line}<i>分</i></b><em>计划 ${m.p27} 人</em>${d27 != null ? `<em class="vol-year__trend">较 26 线 ${sign(d27)}</em>` : ''}</div>
+        <div class="vol-year"><small>2026 投档线</small><b>${m.s26 != null ? m.s26 + '<i>分</i>' : '—'}</b><em>${m.s26 != null ? `计划 ${m.p26 ?? '—'} 人` : '首年新增'}</em>${d26 != null ? `<em class="vol-year__trend">较 25 年 ${sign(d26)}</em>` : ''}</div>
+        <div class="vol-year"><small>2025 投档线</small><b>${m.s25 != null ? m.s25 + '<i>分</i>' : '—'}</b><em>${m.s25 != null ? `计划 ${m.p25 ?? '—'} 人` : '暂无数据'}</em></div>
+      </div>
+      <p class="vol-detail__note">${m.s26 != null ? '2026、2025 为该专业的官方投档线，2027 为模型预估线。' : '该专业为 2027 年首年新增，暂无历年投档线。'}预估区间 ${esc(m.range)} · 建议目标分 ${m.target} 分 · ${esc(m.tier)}。</p>
+      <div class="vol-detail__facts">
+        <div><span>2027 招生计划</span><b>${m.p27} 人${m.chg != null ? ` <em>较 26 年 ${sign(m.chg)}</em>` : ''}</b></div>
+        <div><span>学费</span><b>${fmt(m.fee)} 元/年</b></div>
+        <div><span>应试外语语种</span><b>${esc(m.lang || '—')}</b></div>
+        <div><span>院校代码 / 专业代码</span><b>${esc(m.schoolCode || '—')} / ${esc(m.majorCode || '—')}</b></div>
+      </div>
+      ${m.remark ? `<div class="vol-prose"><b>专业备注</b><p>${esc(m.remark)}</p></div>` : ''}
+      <div class="vol-detail__sec-title"><h3>院校信息</h3><small>${esc(sch.city || '')}</small></div>
+      ${schoolInfoHTML(sch)}
+      <div class="vol-detail__actions">
+        <button type="button" class="vol-btn" data-vol-sheet="${i}">查看完整专业解读</button>
+        ${url ? `<a class="vol-btn vol-btn--plain vol-detail__site" href="${esc(url)}" target="_blank" rel="noopener">访问官网</a>` : ''}
+      </div>
+      <p class="vol-detail__fine">2026、2025 投档线来自省教育考试院官方数据；2027 预估线为模型测算，不是官方投档线。招生计划、学费、备注以官方计划表为准。</p>
+    </div>`;
+  }
+
   function resultHTML(a){
     const o = a.outcome;
     const label = scenLabel();
@@ -2094,9 +2261,8 @@ const VOL = (() => {
     els.copy.hidden = filled === 0;
     els.clear.hidden = !hasSchoolDraft();
     els.copy.textContent = copyFlash ? '已复制' : '复制志愿表';
-    els.autoLabel.textContent = armed === 'auto' ? '再点一次：覆盖并生成' : (filled > 0 ? '重新生成参考草表' : '生成参考草表');
+    els.autoLabel.textContent = hasSchoolDraft() ? '重新生成参考草表' : '生成参考草表';
     els.clear.textContent = armed === 'clear' ? '再点一次清空' : '清空志愿';
-    els.auto.classList.toggle('is-armed', armed === 'auto');
     els.clear.classList.toggle('is-armed', armed === 'clear');
   }
   function rebuildMajorSelect(i){
@@ -2116,6 +2282,18 @@ const VOL = (() => {
       rebuildMajorSelect(i);
     }
   }
+  function renderSide(a){
+    if (!els || !els.detail) return;
+    if (focusSlot === null) {
+      els.result.hidden = false;
+      els.detail.hidden = true;
+      els.detail.innerHTML = '';
+    } else {
+      els.result.hidden = true;
+      els.detail.hidden = false;
+      els.detail.innerHTML = detailHTML(focusSlot, a);
+    }
+  }
   function updateAssessment(){
     const a = analyze();
     lastA = a;
@@ -2129,8 +2307,12 @@ const VOL = (() => {
       li.classList.toggle('is-filled', x.filled);
       li.classList.toggle('is-dup', x.dupOf >= 0);
       li.classList.toggle('is-hit', a.outcome.kind === 'hit' && a.outcome.slot.i === x.i);
+      li.classList.toggle('is-focused', focusSlot === x.i);
       els.infoEls[x.i].innerHTML = slotInfoHTML(x, a);
+      els.infoEls[x.i].title = x.m ? '点击查看该院校与这个专业的历年分数详情' : (x.school ? '点击查看该院校信息' : '');
+      els.infoEls[x.i].classList.toggle('is-clickable', !!x.school);
     });
+    els.letterBtns.forEach((b, i) => b.setAttribute('aria-expanded', String(focusSlot === i)));
     const pubN = a.valid.filter(x => x.cat && x.cat.nature === 'pub').length;
     let extra = '';
     if (a.valid.length) extra += ` · 公办 ${pubN} · 民办 ${a.valid.length - pubN}`;
@@ -2138,6 +2320,7 @@ const VOL = (() => {
     if (a.incomplete) extra += ` · ${a.incomplete} 个待选专业`;
     els.count.innerHTML = `已填 <b>${a.filledCount}</b> / 8${extra}`;
     els.result.innerHTML = resultHTML(a);
+    renderSide(a);
     updateButtons(a);
     clearTimeout(srTimer);
     srTimer = setTimeout(() => { if (els && els.sr) els.sr.textContent = srSummary(a); }, 450);
@@ -2204,15 +2387,10 @@ const VOL = (() => {
     if (si.state === 'empty') { setMsg('先输入预估分（0–500），再生成参考草表。', 'error'); els.score.focus(); return; }
     if (si.state === 'invalid') { setMsg(`预估分需在 0–${FULL_SCORE} 之间，改好后再生成。`, 'error'); els.score.focus(); return; }
     if (si.value < CONTROL_LINE) { setMsg(`低于 2026 省控线参考 ${CONTROL_LINE} 分，暂不生成草表；可以先手动了解各专业线，把精力放在提分上。`, 'error'); return; }
-    if (hasSchoolDraft() && armed !== 'auto') {
-      setArmed('auto');
-      setMsg('再点一次「覆盖并生成」将按当前预估分和情景重排，并覆盖现有志愿。', 'info');
-      return;
-    }
     const draft = makeDraft(si.value);
     if (!draft.length) { setMsg('当前条件下没有可生成的志愿，请检查分数。', 'error'); return; }
     state.slots = Array.from({length: 8}, (_, i) => draft[i] ? {school: draft[i].school, major: draft[i].major} : {school: '', major: ''});
-    cancelArmed(); copyFlash = false;
+    cancelArmed(); copyFlash = false; focusSlot = null;
     save(); syncSlotsFromState(); updateAssessment();
     const lowNote = draft.every(x => x.role !== 'PH') ? `；分数距公办高分档最低线超过 ${PUB_HIGH_REACH_GAP} 分，已省去该档并补入民办低分兜底` : '';
     setMsg(`已按${scenLabel()}情景生成 ${draft.length} 个参考志愿：${draftSummary(draft)}${lowNote}。高分线在前，可逐项调整。`, 'ok');
@@ -2225,17 +2403,43 @@ const VOL = (() => {
       return;
     }
     state.slots = Array.from({length: 8}, () => ({school: '', major: ''}));
-    cancelArmed(); copyFlash = false;
+    cancelArmed(); copyFlash = false; focusSlot = null;
     save(); syncSlotsFromState(); updateAssessment();
     setMsg('已清空全部志愿，预估分和情景保留。', 'ok');
   }
+  function showSlotDetail(i){
+    if (!els) return;
+    const s = state.slots[i] || {school: '', major: ''};
+    const desktop = window.matchMedia && window.matchMedia('(min-width: 1280px)').matches;
+    if (desktop) {
+      focusSlot = focusSlot === i ? null : i;   // 再点同一志愿可收起详情、回到模拟结果
+      updateAssessment();
+      return;
+    }
+    // 窄屏没有右侧栏：沿用站内底部详情浮层，参数是该专业的索引
+    if (s.major) {
+      const idx = findMajor(s.school, s.major);
+      if (idx >= 0) { renderMajorSheet(idx); return; }
+    }
+    if (s.school) { renderSchoolSheet(s.school); return; }
+    setMsg(`${LETTERS[i]} 志愿还没有填报，先在志愿表里选择院校和专业。`, 'info');
+  }
   function bind(){
     els.score.addEventListener('input', () => {
+      const prev = state.score;
       const digits = els.score.value.replace(/\D/g, '').slice(0, 3);
       if (els.score.value !== digits) els.score.value = digits;
+      if (digits === prev) return;            // 只输入了被过滤的非数字，分数并未改变
       state.score = digits;
       cancelArmed(); copyFlash = false;
-      if (els.msg.classList.contains('is-error')) setMsg('');
+      focusSlot = null;                       // 分数变了：右侧详情收起，回到模拟结果
+      setMsg('');                             // 分数一变，旧提示（含错误提示）不再适用
+      // 分数一变，旧分数下的志愿全部清空；之后只有点击「生成参考草表」或手动选择才会重新有志愿
+      if (hasSchoolDraft()) {
+        state.slots = Array.from({length: 8}, () => ({school: '', major: ''}));
+        syncSlotsFromState();
+        setMsg('预估分已修改，原志愿已自动清空。请点击「生成参考草表」或重新手动填报。', 'info');
+      }
       save(); updateAssessment();
     });
     els.score.addEventListener('blur', () => {
@@ -2266,6 +2470,28 @@ const VOL = (() => {
       }
     });
     root.addEventListener('click', e => {
+      const back = e.target.closest('[data-vol-detail-back]');
+      if (back) { focusSlot = null; updateAssessment(); return; }
+      const letter = e.target.closest('[data-vol-detail]');
+      if (letter) { showSlotDetail(Number(letter.dataset.volDetail)); return; }
+      const sheetBtn = e.target.closest('[data-vol-sheet]');
+      if (sheetBtn) {
+        const s = state.slots[Number(sheetBtn.dataset.volSheet)];
+        if (s && s.major) { const idx = findMajor(s.school, s.major); if (idx >= 0) renderMajorSheet(idx); }
+        return;
+      }
+      const infoEl = e.target.closest('.vol-slot__info');
+      if (infoEl) {
+        const row = infoEl.closest('.vol-slot');
+        if (row) showSlotDetail(Number(row.dataset.slot));
+        return;
+      }
+      // 点击整行任意空白处也打开该志愿详情；下拉选择、按钮、链接仍只做自己的事
+      const rowEl = e.target.closest('.vol-slot');
+      if (rowEl && !e.target.closest('select, button, a, input, textarea, label')) {
+        showSlotDetail(Number(rowEl.dataset.slot));
+        return;
+      }
       const sb = e.target.closest('[data-vol-sc]');
       if (sb) {
         if (state.scenario === sb.dataset.volSc) return;
@@ -2281,6 +2507,10 @@ const VOL = (() => {
       if (e.target.closest('#volCopy')) { onCopy(); return; }
       if (e.target.closest('#volClear')) { onClear(); }
     });
+    const mq = window.matchMedia && window.matchMedia('(min-width: 1280px)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', () => {
+      if (focusSlot !== null) { focusSlot = null; updateAssessment(); }
+    });
   }
   function cacheEls(){
     const q = s => root.querySelector(s);
@@ -2291,7 +2521,7 @@ const VOL = (() => {
       slotEls: qa('.vol-slot'),
       schoolSel: qa('[data-vol-school]'), majorSel: qa('[data-vol-major]'), infoEls: qa('.vol-slot__info'),
       count: q('#volCount'), auto: q('#volAuto'), autoLabel: q('#volAutoLabel'), copy: q('#volCopy'), clear: q('#volClear'),
-      msg: q('#volMsg'), result: q('#volResult'), sr: q('#volSr')
+      msg: q('#volMsg'), result: q('#volResult'), detail: q('#volDetail'), letterBtns: qa('[data-vol-detail]'), sr: q('#volSr')
     };
   }
   function render(){
