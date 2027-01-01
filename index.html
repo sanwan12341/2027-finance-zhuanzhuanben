@@ -887,6 +887,8 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .vol-delta-note{font-size:var(--text-caption-1);line-height:1rem;color:var(--label-2)}
 .vol-info__meta{margin-top:4px;font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2);font-variant-numeric:tabular-nums}
 .vol-info__remark{margin-top:4px;font-size:var(--text-caption-1);line-height:1.15rem;color:var(--label-2)}
+.vol-cat{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:6px;background:transparent;box-shadow:inset 0 0 0 1px var(--separator);
+  color:var(--label-2);font:600 var(--text-caption-1)/1 var(--font);letter-spacing:.01em;white-space:nowrap}
 
 .vol-pill{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 8px;border-radius:var(--radius-pill);
   font:600 var(--text-caption-1)/1 var(--font);letter-spacing:.01em;white-space:nowrap}
@@ -1583,6 +1585,25 @@ const VOL = (() => {
     const n = Number(state.score);
     return n >= 0 && n <= FULL_SCORE ? {state: 'ok', value: n} : {state: 'invalid', value: n};
   };
+  // 办学性质分池：公办 / 民办各按当前情景预估线从高到低排，前一半为「高分档」、后一半为「低分档」。
+  // 分档只用于参考草表拉开梯度，不是学校实力评级。
+  const PUB_HIGH_REACH_GAP = 50;      // 分数低于公办高分档最低线超过 50 分：视为很低、够不着，省去这一档
+  const bandCache = {};
+  const natureOf = schoolName => { const s = schoolOf(schoolName); return s && s.nature === '公办本科' ? 'pub' : 'pri'; };
+  function bandMap(sc){
+    if (bandCache[sc]) return bandCache[sc];
+    const map = new Map();
+    ['pub', 'pri'].forEach(kind => {
+      const arr = M.map((m, idx) => ({idx, line: lineOf(m, sc)}))
+        .filter(x => natureOf(M[x.idx].school) === kind)
+        .sort((a, b) => b.line - a.line || a.idx - b.idx);
+      const half = Math.ceil(arr.length / 2);
+      arr.forEach((x, rank) => map.set(x.idx, rank < half ? 'high' : 'low'));
+    });
+    bandCache[sc] = map;
+    return map;
+  }
+  const catOfSlot = x => x.cat ? (x.cat.nature === 'pub' ? '公办' : '民办') + ' · ' + (x.cat.band === 'high' ? '高分档' : '低分档') : '';
   const hasSchoolDraft = () => state.slots.some(s => !!s.school);
 
   /* ---------- 本机草稿 ---------- */
@@ -1691,6 +1712,7 @@ const VOL = (() => {
             <p><b>投档规则</b>：分数优先、遵循志愿、一轮投档。按分数从高到低，依次检索 A→H，第一个达到投档条件的志愿即投档，之后的志愿不再检索；投档后因故被退档，也不再补投本批次其他平行志愿。</p>
             <p><b>本模拟只推演首轮</b>：用所选情景的各专业 2027 预估线代替真实投档线，假定达到预估线即可投档，且不存在体检、单科、外语语种等退档因素；未模拟征求平行志愿、服从志愿、降分录取和院校自主审核。</p>
             <p><b>后续机会（参照 2026 年办法）</b>：平行志愿未被录取的线上考生，可关注官方公布的征求平行志愿（A–C 三个志愿）；之后还有院校服从志愿，以及部分院校线下 10 分以内的降分录取。2027 年具体安排以<a href="https://www.jseea.cn/" target="_blank" rel="noopener">江苏省教育考试院</a>当年通知为准。</p>
+            <p><b>参考草表口径</b>：同时纳入公办与民办，并按各专业预估线在同类院校中的相对高低分成「高分档」「低分档」。常规为公办 4 个（高分档 2 + 低分档 2）＋ 民办 4 个（高分档 2 + 低分档 2）；当分数低于公办高分档最低预估线超过 50 分时，视为分数很低、够不着，省去公办高分档，把名额让给民办低分档保底（公办 2 + 民办 6），但始终同时保留公办与民办。分档只用于拉开梯度，不是学校实力评级。</p>
             <p><b>分数口径</b>：总分满分 500 分（大学语文或高等数学 150 + 外语 120 + 专业综合 230）。表中预估线为模型测算，不是官方投档线；省控线 2026 年为 263 分，2027 年由官方划定，本工具不预测省控线。</p>
           </div>
         </details>
@@ -1706,6 +1728,7 @@ const VOL = (() => {
     const score = si.state === 'ok' ? si.value : null;
     const sc = state.scenario;
     const seen = new Map();
+    const bands = bandMap(sc);
     const slots = state.slots.map((s, i) => {
       const idx = s.school && s.major ? findMajor(s.school, s.major) : -1;
       const m = idx >= 0 ? M[idx] : null;
@@ -1718,6 +1741,7 @@ const VOL = (() => {
       }
       return {
         i, school: s.school, major: s.major, m, line, delta,
+        cat: m ? {nature: natureOf(s.school), band: bands.get(idx)} : null,
         tone: delta != null ? toneOf(delta) : null,
         filled: !!m, dupOf, valid: !!m && dupOf < 0, status: ''
       };
@@ -1797,38 +1821,84 @@ const VOL = (() => {
     const sc = state.scenario;
     const items = M.map((m, idx) => {
       const line = lineOf(m, sc);
-      return {idx, school: m.school, major: m.major, line, delta: score - line};
+      return {idx, school: m.school, major: m.major, line, delta: score - line, nature: natureOf(m.school), plan: m.p27};
     });
-    const picked = [], used = new Set(), cnt = {};
-    const byLineDesc = (a, b) => b.line - a.line || a.idx - b.idx;
-    function take(pool, n, cap){
-      let taken = 0;
-      for (const x of pool) {
-        if (taken >= n || picked.length >= 8) break;
-        if (used.has(x.idx)) continue;
-        if (cap && (cnt[x.school] || 0) >= cap) continue;
-        picked.push(x); used.add(x.idx); cnt[x.school] = (cnt[x.school] || 0) + 1; taken++;
+    const bands = bandMap(sc);
+    const groups = {PH: [], PL: [], RH: [], RL: []};
+    items.forEach(x => {
+      x.band = bands.get(x.idx);
+      groups[(x.nature === 'pub' ? 'P' : 'R') + (x.band === 'high' ? 'H' : 'L')].push(x);
+    });
+    const picked = [], used = new Set(), schoolCount = {};
+    const byLineDesc = (a, b) => b.line - a.line || b.plan - a.plan || a.idx - b.idx;
+    const byLineAsc = (a, b) => a.line - b.line || b.plan - a.plan || a.idx - b.idx;
+    function add(x, role){
+      if (!x || used.has(x.idx) || picked.length >= 8) return false;
+      picked.push({...x, role});
+      used.add(x.idx);
+      schoolCount[x.school] = (schoolCount[x.school] || 0) + 1;
+      return true;
+    }
+    // 冲一冲的档（公办高分 / 民办高分）：有够得着的就「最近的一所线上 + 最好的一所可录」；
+    // 全都够不着时选最低的两所（离分数最近）；全都远低于分数时选预估线最高的两所（同类中最好的）。
+    function pickAspire(pool, n, role){
+      const above = pool.filter(x => x.line > score).sort((a, b) => a.line - b.line || b.plan - a.plan || a.idx - b.idx);
+      const reachable = pool.filter(x => x.line <= score).sort(byLineDesc);
+      let got = 0;
+      if (reachable.length) {
+        if (above.length && add(above[0], role)) got++;
+        for (const x of reachable) { if (got >= n) break; if (schoolCount[x.school]) continue; if (add(x, role)) got++; }
+        for (const x of reachable) { if (got >= n) break; if (add(x, role)) got++; }
+        for (const x of above) { if (got >= n) break; if (add(x, role)) got++; }
+      } else {
+        for (const x of above) { if (got >= n) break; if (schoolCount[x.school]) continue; if (add(x, role)) got++; }
+        for (const x of above) { if (got >= n) break; if (add(x, role)) got++; }
       }
-      return taken;
+      return got;
     }
-    const reach = items.filter(x => x.delta >= -8 && x.delta <= -1).sort(byLineDesc);
-    const steady = items.filter(x => x.delta >= 8 && x.delta <= 14).sort(byLineDesc);
-    const edge = items.filter(x => x.delta >= 0 && x.delta <= 7).sort(byLineDesc);
-    const safe = items.filter(x => x.delta >= 15).sort(byLineDesc);
-    // 冲 2 个；稳优先 3 个（不足时用临界档补）；保 3 个；尽量分散院校（同校先不超过 2 个）
-    take(reach, 2, 2);
-    const steadyN = take(steady, 3, 2);
-    take(edge, steadyN < 3 ? 3 - steadyN : 0, 2);
-    take(safe, 3, 2);
-    if (picked.length < 8) {
-      for (const pool of [reach, steady, edge, safe]) take(pool, 8 - picked.length, 0);
+    // 求稳的档（公办低分）：优先选已够得着里预估线最高的，不够时用离分数最近的线上选项补；
+    // 同校先不重复，保证院校分散。
+    function pickSolid(pool, n, role){
+      const reachable = pool.filter(x => x.line <= score).sort(byLineDesc);
+      const above = pool.filter(x => x.line > score).sort((a, b) => a.line - b.line || b.plan - a.plan || a.idx - b.idx);
+      let got = 0;
+      for (const x of reachable) { if (got >= n) break; if (schoolCount[x.school]) continue; if (add(x, role)) got++; }
+      for (const x of above) { if (got >= n) break; if (schoolCount[x.school]) continue; if (add(x, role)) got++; }
+      for (const x of reachable) { if (got >= n) break; if (add(x, role)) got++; }
+      for (const x of above) { if (got >= n) break; if (add(x, role)) got++; }
+      return got;
     }
+    // 兜底的档（民办低分）：从预估线最低的开始选，同线优先计划多的；先选不同院校分散风险。
+    function pickLow(pool, n, role){
+      const asc = pool.slice().sort(byLineAsc);
+      let got = 0;
+      for (const x of asc) { if (got >= n) break; if (schoolCount[x.school]) continue; if (add(x, role)) got++; }
+      for (const x of asc) { if (got >= n) break; if (add(x, role)) got++; }
+      return got;
+    }
+    const lowestPH = Math.min(...groups.PH.map(x => x.line));
+    const keepPH = score >= lowestPH - PUB_HIGH_REACH_GAP;
+    // 常规：公办高分 2 + 公办低分 2 + 民办高分 2 + 民办低分 2 = 8（公办 4 / 民办 4）
+    // 分数很低：省去公办高分档，名额给民办低分兜底 → 公办低分 2 + 民办高分 2 + 民办低分 4 = 8（公办 2 / 民办 6）
+    if (keepPH) pickAspire(groups.PH, 2, 'PH');
+    pickSolid(groups.PL, 2, 'PL');
+    pickAspire(groups.RH, 2, 'RH');
+    pickLow(groups.RL, keepPH ? 2 : 4, 'RL');
+    // 数据异常时的安全兜底：按分差绝对值从近到远补齐
     if (picked.length < 8) {
-      const rest = items.slice().sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || b.line - a.line || a.idx - b.idx);
-      take(rest, 8 - picked.length, 0);
+      const rest = items.filter(x => !used.has(x.idx)).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || b.line - a.line || a.idx - b.idx);
+      rest.forEach(x => { if (picked.length < 8) add(x, ''); });
     }
     picked.sort(byLineDesc);
     return picked.slice(0, 8);
+  }
+
+  function draftSummary(draft){
+    const c = {PH: 0, PL: 0, RH: 0, RL: 0};
+    draft.forEach(x => { if (c[x.role] !== undefined) c[x.role]++; });
+    const pub = c.PH + c.PL, pri = c.RH + c.RL;
+    const pubText = c.PH ? `公办 ${pub}（高分档 ${c.PH} / 低分档 ${c.PL}）` : `公办 ${pub}（低分档 ${c.PL}）`;
+    return `${pubText}＋ 民办 ${pri}（高分档 ${c.RH} / 低分档 ${c.RL}）`;
   }
 
   /* ---------- 结果渲染 ---------- */
@@ -1846,6 +1916,7 @@ const VOL = (() => {
     let top = '';
     if (isDup) top += `<span class="vol-pill vol-tone-far">重复</span><span class="vol-delta-note">与 ${LETTERS[x.dupOf]} 志愿相同 · 不参与检索</span>`;
     else if (hasDelta) top += `<span class="vol-pill vol-tone-${x.tone}">${TONE[x.tone].label}</span><span class="vol-delta">${signed(x.delta)} 分</span>`;
+    if (x.cat) top += `<span class="vol-cat">${x.cat.nature === 'pub' ? '公办' : '民办'} · ${x.cat.band === 'high' ? '高分档' : '低分档'}</span>`;
     if (showTopLine) top += `<span class="vol-line">当前情景预估线 <b>${x.line}</b> 分</span>`;
     const parts = [];
     if (!showTopLine) parts.push(`预估线 ${x.line} 分`);
@@ -2060,8 +2131,12 @@ const VOL = (() => {
       li.classList.toggle('is-hit', a.outcome.kind === 'hit' && a.outcome.slot.i === x.i);
       els.infoEls[x.i].innerHTML = slotInfoHTML(x, a);
     });
-    els.count.innerHTML = `已填 <b>${a.filledCount}</b> / 8` +
-      (a.dups.length ? ` · <span class="vol-count-dup">${a.dups.length} 个重复无效</span>` : (a.incomplete ? ` · ${a.incomplete} 个待选专业` : ''));
+    const pubN = a.valid.filter(x => x.cat && x.cat.nature === 'pub').length;
+    let extra = '';
+    if (a.valid.length) extra += ` · 公办 ${pubN} · 民办 ${a.valid.length - pubN}`;
+    if (a.dups.length) extra += ` · <span class="vol-count-dup">${a.dups.length} 个重复无效</span>`;
+    if (a.incomplete) extra += ` · ${a.incomplete} 个待选专业`;
+    els.count.innerHTML = `已填 <b>${a.filledCount}</b> / 8${extra}`;
     els.result.innerHTML = resultHTML(a);
     updateButtons(a);
     clearTimeout(srTimer);
@@ -2080,7 +2155,7 @@ const VOL = (() => {
       if (x.dupOf >= 0) tag = '重复无效';
       else if (x.delta == null) tag = `预估线 ${x.line}，未填预估分`;
       else tag = `${TONE[x.tone].label}，分差 ${signed(x.delta)}`;
-      lines.push(`${LETTERS[x.i]}  ${x.school} · ${x.major}（预估线 ${x.line}，${tag}）`);
+      lines.push(`${LETTERS[x.i]}  ${x.school} · ${x.major}（预估线 ${x.line}，${tag}，${catOfSlot(x)}）`);
     });
     if (!a.filledCount) lines.push('（尚未填报志愿）');
     let res;
@@ -2139,7 +2214,8 @@ const VOL = (() => {
     state.slots = Array.from({length: 8}, (_, i) => draft[i] ? {school: draft[i].school, major: draft[i].major} : {school: '', major: ''});
     cancelArmed(); copyFlash = false;
     save(); syncSlotsFromState(); updateAssessment();
-    setMsg(`已按${scenLabel()}情景生成 ${draft.length} 个参考志愿：高分线在前、尽量分散院校，可逐项调整。`, 'ok');
+    const lowNote = draft.every(x => x.role !== 'PH') ? `；分数距公办高分档最低线超过 ${PUB_HIGH_REACH_GAP} 分，已省去该档并补入民办低分兜底` : '';
+    setMsg(`已按${scenLabel()}情景生成 ${draft.length} 个参考志愿：${draftSummary(draft)}${lowNote}。高分线在前，可逐项调整。`, 'ok');
   }
   function onClear(){
     if (!hasSchoolDraft()) return;
