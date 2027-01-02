@@ -778,13 +778,6 @@ details.acc .acc-body p:last-child{margin-bottom:0}
   .vol-hist-years span{background:rgba(10,132,255,.22)}
 }
 
-.vol-scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:0 2px}
-.vol-scope__label{font-size:var(--text-footnote);font-weight:600;color:var(--label-2);letter-spacing:.02em}
-.vol-scope__seg{flex:none}
-.vol-scope__seg button{min-height:34px}
-.vol-scope__hint{font-size:var(--text-caption-1);line-height:1.1rem;color:var(--label-2);margin-left:auto;font-variant-numeric:tabular-nums}
-@media (max-width:480px){.vol-scope__hint{margin-left:0;width:100%}}
-
 /* 结果在前（窄屏即时反馈），宽屏挪到右侧并吸顶 */
 .vol-layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"result" "list";gap:14px;align-items:start}
 .vol-side{grid-area:result;min-width:0;display:flex;flex-direction:column;gap:12px}
@@ -884,9 +877,15 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .vol-slot.is-focused{box-shadow:inset 3px 0 0 var(--accent)}
 .vol-slot.is-focused .vol-letter{box-shadow:0 0 0 2px var(--bg-cell),0 0 0 4px var(--accent)}
 .vol-slot__main{flex:1;min-width:0}
-.vol-pickers{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.vol-pickers{display:grid;grid-template-columns:minmax(96px,.62fr) minmax(0,1.38fr);gap:8px}
+.vol-select-wrap--major{grid-column:1 / -1}
+.vol-select-wrap--nature .vol-sel{padding:0 24px 0 10px}
+.vol-select-wrap--nature svg{right:6px}
 @media (min-width:640px){
-  .vol-pickers{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+  .vol-pickers{grid-template-columns:minmax(0,.5fr) minmax(0,1.1fr) minmax(0,1.2fr)}
+  .vol-select-wrap--major{grid-column:auto}
+  .vol-select-wrap--nature .vol-sel{padding:0 30px 0 12px}
+  .vol-select-wrap--nature svg{right:10px}
 }
 .vol-select-wrap{position:relative;min-width:0}
 .vol-select-wrap svg{position:absolute;right:10px;top:50%;width:14px;height:14px;margin-top:-7px;color:var(--label-2);stroke-width:2.4;pointer-events:none}
@@ -1630,7 +1629,8 @@ const VOL = (() => {
   const FULL_SCORE = 500;              // 满分：数学/语文 150 + 外语 120 + 专业综合 230
   const STORE_KEY = 'jz2027.volunteer.v1';
   const REF_YEARS = [2026, 2025, 2024];
-  const SCOPE_NAMES = {all: '全部', pub: '公办', pri: '民办'};
+  const NATURES = ['pub', 'pri'];   // 院校性质：公办 / 民办（含独立学院）
+  const NATURE_NAMES = {pub: '公办', pri: '民办'};
   // 分档只用最近一年实际投档线做机械对照，不代表录取概率
   const TONE = {
     safe:   {label: '保',   desc: '高出参考线 15 分及以上'},
@@ -1641,8 +1641,7 @@ const VOL = (() => {
   };
   const state = {
     score: '',
-    scope: 'all',                      // 院校性质范围：all 全部 / pub 仅公办 / pri 仅民办
-    slots: Array.from({length: 8}, () => ({school: '', major: ''}))
+    slots: Array.from({length: 8}, () => ({nature: '', school: '', major: ''}))
   };
   let root = null, els = null, armed = null, armTimer = 0, msgTimer = 0, copyTimer = 0, srTimer = 0;
   let focusSlot = null;                 // 桌面右侧详情当前对应的志愿序号（仅界面状态，不入草稿）
@@ -1687,20 +1686,13 @@ const VOL = (() => {
     return map;
   }
   const catOfSlot = x => x.cat ? (x.cat.nature === 'pub' ? '公办' : '民办') + ' · ' + (x.cat.band === 'high' ? '高分档' : '低分档') : '';
-  const scopeMatch = (nature, scope = state.scope) => scope === 'all' || nature === scope;
-  function scopeStats(scope = state.scope){
-    const items = M.filter(m => scopeMatch(natureOf(m.school), scope));
-    return {schools: new Set(items.map(m => m.school)).size, majors: items.length};
-  }
-  function scopeHintText(scope = state.scope){
-    const st = scopeStats(scope);
-    return scope === 'all' ? `全部 ${st.schools} 所 · ${st.majors} 个专业` : `仅${SCOPE_NAMES[scope]} ${st.schools} 所 · ${st.majors} 个专业`;
-  }
+  const normNature = v => NATURES.includes(v) ? v : '';
+  const emptySlots = () => Array.from({length: 8}, () => ({nature: '', school: '', major: ''}));
   const hasSchoolDraft = () => state.slots.some(s => !!s.school);
 
   /* ---------- 本机草稿 ---------- */
   function save(){
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({score: state.score, scope: state.scope, slots: state.slots})); } catch (e) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({score: state.score, slots: state.slots})); } catch (e) {}
   }
   function load(){
     try {
@@ -1709,27 +1701,31 @@ const VOL = (() => {
       const d = JSON.parse(raw);
       if (!d || typeof d !== 'object') return;
       if (typeof d.score === 'string' && /^\d{0,3}$/.test(d.score)) state.score = d.score;
-      if (d.scope && SCOPE_NAMES[d.scope]) state.scope = d.scope;
       if (Array.isArray(d.slots)) {
         for (let i = 0; i < 8; i++) {
           const s = d.slots[i] || {};
-          const school = typeof s.school === 'string' && schoolOf(s.school) && scopeMatch(natureOf(s.school), state.scope) ? s.school : '';
-          let major = typeof s.major === 'string' ? s.major : '';
-          if (!school || findMajor(school, major) < 0) major = '';
-          state.slots[i] = {school, major};
+          let nature = normNature(s.nature);
+          let school = typeof s.school === 'string' && schoolOf(s.school) ? s.school : '';
+          if (school && !nature) nature = natureOf(school);          // 兼容旧草稿：只有院校、没有性质
+          if (school && natureOf(school) !== nature) school = '';    // 院校不属于所选性质：丢弃，保留性质
+          let major = typeof s.major === 'string' && school ? s.major : '';
+          if (!major || findMajor(school, major) < 0) major = '';
+          state.slots[i] = {nature, school, major};
         }
       }
     } catch (e) { /* 草稿损坏时忽略，按空表开始 */ }
   }
 
   /* ---------- 志愿表骨架 ---------- */
-  function schoolOptionsHTML(scope = state.scope){
-    const groups = [];
-    const schools = S.filter(s => scopeMatch(natureOf(s.name), scope));
-    schools.forEach(s => { if (!groups.includes(s.nature)) groups.push(s.nature); });
-    return `<option value="">选择${scope === 'all' ? '' : SCOPE_NAMES[scope]}院校</option>` + groups.map(g =>
-      `<optgroup label="${esc(g)}">${schools.filter(s => s.nature === g).map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('')}</optgroup>`
-    ).join('');
+  // 三级选择第一级：院校性质
+  function natureOptionsHTML(){
+    return `<option value="">院校性质</option>` + NATURES.map(k => `<option value="${k}">${NATURE_NAMES[k]}</option>`).join('');
+  }
+  // 第二级：只列所选性质下的院校（公办本科 14 所 / 民办及独立学院 17 所）
+  function schoolOptionsHTML(nature){
+    if (!NATURES.includes(nature)) return '<option value="">先选院校性质</option>';
+    const schools = S.filter(s => natureOf(s.name) === nature);
+    return `<option value="">选择${NATURE_NAMES[nature]}院校</option>` + schools.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
   }
   function majorOptionsHTML(school){
     const list = school
@@ -1747,8 +1743,9 @@ const VOL = (() => {
       <button type="button" class="vol-letter" data-vol-detail="${i}" aria-label="查看 ${LETTERS[i]} 志愿的院校和专业信息" aria-controls="volDetail" aria-expanded="false" title="点击查看该志愿的院校与专业分数线">${LETTERS[i]}</button>
       <div class="vol-slot__main">
         <div class="vol-pickers">
-          <div class="vol-select-wrap"><select class="vol-sel vol-sel--school" data-vol-school="${i}" aria-label="${LETTERS[i]} 志愿 · 院校">${schoolOptionsHTML()}</select>${ICON.down}</div>
-          <div class="vol-select-wrap"><select class="vol-sel vol-sel--major" data-vol-major="${i}" aria-label="${LETTERS[i]} 志愿 · 专业" disabled><option value="">先选院校</option></select>${ICON.down}</div>
+          <div class="vol-select-wrap vol-select-wrap--nature"><select class="vol-sel vol-sel--nature" data-vol-nature="${i}" aria-label="${LETTERS[i]} 志愿 · 院校性质">${natureOptionsHTML()}</select>${ICON.down}</div>
+          <div class="vol-select-wrap vol-select-wrap--school"><select class="vol-sel vol-sel--school" data-vol-school="${i}" aria-label="${LETTERS[i]} 志愿 · 院校" disabled><option value="">先选院校性质</option></select>${ICON.down}</div>
+          <div class="vol-select-wrap vol-select-wrap--major"><select class="vol-sel vol-sel--major" data-vol-major="${i}" aria-label="${LETTERS[i]} 志愿 · 专业" disabled><option value="">先选院校</option></select>${ICON.down}</div>
         </div>
         <div class="vol-slot__info"></div>
       </div>
@@ -1792,15 +1789,6 @@ const VOL = (() => {
           <h2>平行志愿 A–H</h2>
           <p id="volCount"></p>
         </div>
-        <div class="vol-scope" role="group" aria-label="院校性质范围">
-          <span class="vol-scope__label">院校性质</span>
-          <div class="segmented vol-scope__seg">
-            <button type="button" data-vol-scope="all" aria-pressed="${state.scope === 'all'}">全部</button>
-            <button type="button" data-vol-scope="pub" aria-pressed="${state.scope === 'pub'}">公办</button>
-            <button type="button" data-vol-scope="pri" aria-pressed="${state.scope === 'pri'}">民办</button>
-          </div>
-          <span class="vol-scope__hint" id="volScopeHint">${scopeHintText()}</span>
-        </div>
         <div class="vol-toolbar">
           <button class="vol-btn vol-btn--prominent" id="volAuto" type="button"><span aria-hidden="true">✦</span><span id="volAutoLabel">生成参考草表</span></button>
           <button class="vol-btn" id="volCopy" type="button" hidden>复制志愿表</button>
@@ -1816,8 +1804,8 @@ const VOL = (() => {
             <p><b>投档规则</b>：分数优先、遵循志愿、一轮投档。按分数从高到低，依次检索 A→H，第一个达到投档条件的志愿即投档，之后的志愿不再检索；投档后因故被退档，也不再补投本批次其他平行志愿。</p>
             <p><b>本模拟只推演首轮</b>：用该专业最近一年实际投档线代替 2027 年的未知投档线，假定达到参考线即可投档，且不存在体检、单科、外语语种等退档因素；未模拟征求平行志愿、服从志愿、降分录取和院校自主审核。历史分数只作类比，2027 年分数线以官方公布为准。</p>
             <p><b>后续机会（参照 2026 年办法）</b>：平行志愿未被录取的线上考生，可关注官方公布的征求平行志愿（A–C 三个志愿）；之后还有院校服从志愿，以及部分院校线下 10 分以内的降分录取。2027 年具体安排以<a href="https://www.jseea.cn/" target="_blank" rel="noopener">江苏省教育考试院</a>当年通知为准。</p>
-            <p><b>院校性质范围</b>：「全部」同时显示公办本科与民办/独立学院；选「公办」时院校下拉只保留公办本科院校（14 所 20 个专业），选「民办」时只保留民办/独立学院（17 所 40 个专业）。切换范围会清空原有志愿并立即保存，避免留下不符合范围的院校；参考草表也只在所选范围内生成——仅公办为公办高分档 4 个 + 公办低分档 4 个，仅民办为民办高分档 4 个 + 民办低分档 4 个。</p>
-            <p><b>参考草表口径</b>：公办、民办各按最近一年实际投档线从高到低分「高分档」「低分档」。「全部」常规为公办 4 个（高分档 2 + 低分档 2）＋ 民办 4 个（高分档 2 + 低分档 2）；当分数低于公办高分档最低参考线超过 50 分时，视为分数很低、够不着，省去公办高分档，把名额让给民办低分档保底（公办 2 + 民办 6），始终同时保留公办与民办。分档只用于拉开梯度，不是学校实力评级。近三年均无投档线的专业不参与草表自动推荐。</p>
+            <p><b>三级选择</b>：每个志愿按「院校性质 → 院校 → 专业」三级选择：先选公办或民办，院校下拉只列出对应性质的院校（公办本科 14 所、20 个专业，民办/独立学院 17 所、40 个专业）；选定院校后，专业下拉只列出该校的财经类招生专业。改选院校性质或院校时，该志愿已选的后续项自动清空。参考草表会为每个志愿填好这三级。</p>
+            <p><b>参考草表口径</b>：公办、民办各按最近一年实际投档线从高到低分「高分档」「低分档」，草表始终同时兼顾公办与民办：常规为公办 4 个（高分档 2 + 低分档 2）＋ 民办 4 个（高分档 2 + 低分档 2）；当分数低于公办高分档最低参考线超过 50 分时，视为分数很低、够不着，省去公办高分档，把名额让给民办低分档兜底（公办 2 + 民办 6）。分档只用于拉开梯度，不是学校实力评级。近三年均无投档线的专业不参与草表自动推荐。</p>
             <p><b>分数口径</b>：总分满分 500 分（大学语文或高等数学 150 + 外语 120 + 专业综合 230）。本页显示的 2026、2025、2024 年分数为省教育考试院公布的财经类平行志愿投档线（院校专业口径）；「—」表示该年该专业未有投档数据，不拿预测分补位。省控线 2026 年为 263 分，仅作参考；2027 年省控线与投档线均由官方划定。</p>
           </div>
         </details>
@@ -1846,14 +1834,14 @@ const VOL = (() => {
         if (seen.has(key)) dupOf = seen.get(key); else seen.set(key, i);
       }
       return {
-        i, school: s.school, major: s.major, m, line, refYear, delta,
+        i, nature: s.nature, school: s.school, major: s.major, m, line, refYear, delta,
         cat: m && bands.has(idx) ? {nature: natureOf(s.school), band: bands.get(idx)} : null,
         tone: delta != null ? toneOf(delta) : null,
-        filled: !!m, dupOf, valid: !!m && dupOf < 0, status: ''
+        filled: !!m, partial: !m && !!(s.nature || s.school), dupOf, valid: !!m && dupOf < 0, status: ''
       };
     });
     const filledCount = slots.filter(x => x.filled).length;
-    const incomplete = slots.filter(x => x.school && !x.major).length;
+    const incomplete = slots.filter(x => x.partial).length;
     const dups = slots.filter(x => x.dupOf >= 0);
     const valid = slots.filter(x => x.valid);
     const warnings = [];
@@ -1887,8 +1875,12 @@ const VOL = (() => {
         });
       }
       if (incomplete > 0) {
-        const where = state.slots.map((s, i) => s.school && !s.major ? LETTERS[i] : '').filter(Boolean).join('、');
-        warnings.push({tone: 'info', title: '有志愿还没选专业', text: `${where} 只选了院校、未选专业，不会进入检索；补选专业或清空该行。`});
+        const needMajor = state.slots.map((s, i) => s.school && !s.major ? LETTERS[i] : '').filter(Boolean);
+        const needSchool = state.slots.map((s, i) => s.nature && !s.school ? LETTERS[i] : '').filter(Boolean);
+        const parts = [];
+        if (needMajor.length) parts.push(`${needMajor.join('、')} 只选了院校、未选专业`);
+        if (needSchool.length) parts.push(`${needSchool.join('、')} 只选了院校性质、未选院校与专业`);
+        warnings.push({tone: 'info', title: needMajor.length ? '有志愿还没选专业' : '有志愿还没选院校', text: `${parts.join('；')}，不会进入检索；补齐或清空该行。`});
       }
       const refd = valid.filter(x => x.line != null);
       if (refd.length) {
@@ -1929,7 +1921,7 @@ const VOL = (() => {
     return {scoreState: si.state, score, slots, filledCount, incomplete, dups, valid, warnings, outcome};
   }
 
-  /* ---------- 参考草表（只使用 2026/2025/2024 实际投档线，按院校性质范围生成） ---------- */
+  /* ---------- 参考草表（只使用 2026/2025/2024 实际投档线，兼顾公办与民办） ---------- */
   function makeDraft(score){
     const items = M.map((m, idx) => {
       const r = refOf(m);
@@ -1988,29 +1980,18 @@ const VOL = (() => {
       for (const x of asc) { if (got >= n) break; if (add(x, role)) got++; }
       return got;
     }
-    const scope = state.scope;
-    if (scope === 'all') {
-      const lowestPH = Math.min(...groups.PH.map(x => x.line));
-      const keepPH = score >= lowestPH - PUB_HIGH_REACH_GAP;
-      // 常规：公办高分 2 + 公办低分 2 + 民办高分 2 + 民办低分 2 = 8（公办 4 / 民办 4）
-      // 分数很低：省去公办高分档，名额给民办低分兜底 → 公办低分 2 + 民办高分 2 + 民办低分 4 = 8（公办 2 / 民办 6）
-      if (keepPH) pickAspire(groups.PH, 2, 'PH');
-      pickSolid(groups.PL, 2, 'PL');
-      pickAspire(groups.RH, 2, 'RH');
-      pickLow(groups.RL, keepPH ? 2 : 4, 'RL');
-    } else if (scope === 'pub') {
-      // 仅公办：范围内共 8 个名额 = 公办高分档 4 + 公办低分档 4
-      pickAspire(groups.PH, 4, 'PH');
-      pickSolid(groups.PL, 4, 'PL');
-    } else {
-      // 仅民办：范围内共 8 个名额 = 民办高分档 4 + 民办低分档 4
-      pickAspire(groups.RH, 4, 'RH');
-      pickLow(groups.RL, 4, 'RL');
-    }
-    // 安全兜底：只在当前院校性质范围内，按分差绝对值从近到远补齐
+    // 草表始终同时兼顾公办与民办：
+    // 常规：公办高分 2 + 公办低分 2 + 民办高分 2 + 民办低分 2 = 8（公办 4 / 民办 4）
+    // 分数很低：省去公办高分档，名额给民办低分兜底 → 公办低分 2 + 民办高分 2 + 民办低分 4 = 8（公办 2 / 民办 6）
+    const lowestPH = Math.min(...groups.PH.map(x => x.line));
+    const keepPH = score >= lowestPH - PUB_HIGH_REACH_GAP;
+    if (keepPH) pickAspire(groups.PH, 2, 'PH');
+    pickSolid(groups.PL, 2, 'PL');
+    pickAspire(groups.RH, 2, 'RH');
+    pickLow(groups.RL, keepPH ? 2 : 4, 'RL');
+    // 安全兜底：按分差绝对值从近到远补齐
     if (picked.length < 8) {
-      const eligible = scope === 'all' ? items : items.filter(x => x.nature === scope);
-      const rest = eligible.filter(x => !used.has(x.idx)).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || b.line - a.line || a.idx - b.idx);
+      const rest = items.filter(x => !used.has(x.idx)).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || b.line - a.line || a.idx - b.idx);
       rest.forEach(x => { if (picked.length < 8) add(x, ''); });
     }
     picked.sort(byLineDesc);
@@ -2216,10 +2197,11 @@ const VOL = (() => {
       </div>`;
     }
     if (o.kind === 'incomplete') {
+      const anySchool = a.slots.some(x => x.school && !x.m);
       return `<div class="vol-res vol-res--idle">
         <p class="vol-res__kicker">模拟结果</p>
-        <h2 class="vol-res__title">院校已选，还差专业</h2>
-        <p class="vol-res__desc">每个志愿必须同时包含 <strong>1 所院校 + 1 个专业</strong>才参与模拟。把对应志愿的专业选上，或先清空这个院校。</p>
+        <h2 class="vol-res__title">${anySchool ? '院校已选，还差专业' : '还差院校与专业'}</h2>
+        <p class="vol-res__desc">${anySchool ? '每个志愿必须同时包含 <strong>1 所院校 + 1 个专业</strong>才参与模拟。把对应志愿的专业选上，或先清空这个院校。' : '已选了<strong>院校性质</strong>，还要继续选定<strong>院校</strong>和<strong>专业</strong>；每个志愿必须同时包含 1 所院校 + 1 个专业才参与模拟。'}</p>
         <p class="vol-res__fine">${FINE}</p>
       </div>`;
     }
@@ -2291,7 +2273,7 @@ const VOL = (() => {
     if (o.kind === 'bad-score') return '预估分需在 0 到 500 之间。';
     if (o.kind === 'under-control') return `预估分低于 2026 年省控线参考 ${CONTROL_LINE} 分。`;
     if (o.kind === 'empty') return '还没有填报志愿。';
-    if (o.kind === 'incomplete') return '院校已选，还差专业。';
+    if (o.kind === 'incomplete') return a.slots.some(x => x.school && !x.m) ? '院校已选，还差专业。' : '还差院校与专业。';
     if (o.kind === 'no-history') return '所选专业近三年均无投档线，无法按实际分数判断。';
     return '';
   }
@@ -2329,6 +2311,14 @@ const VOL = (() => {
     els.clear.textContent = armed === 'clear' ? '再点一次清空' : '清空志愿';
     els.clear.classList.toggle('is-armed', armed === 'clear');
   }
+  function rebuildSchoolSelect(i){
+    const s = state.slots[i], sel = els.schoolSel[i];
+    sel.disabled = !s.nature;
+    sel.innerHTML = schoolOptionsHTML(s.nature);
+    sel.value = s.nature && s.school ? s.school : '';
+    if (sel.value !== s.school) s.school = sel.value;
+    sel.classList.toggle('is-placeholder', !sel.value);
+  }
   function rebuildMajorSelect(i){
     const s = state.slots[i], sel = els.majorSel[i];
     sel.disabled = !s.school;
@@ -2341,8 +2331,9 @@ const VOL = (() => {
   function syncSlotsFromState(){
     for (let i = 0; i < 8; i++) {
       const s = state.slots[i];
-      els.schoolSel[i].value = s.school;
-      els.schoolSel[i].classList.toggle('is-placeholder', !s.school);
+      els.natureSel[i].value = s.nature;
+      els.natureSel[i].classList.toggle('is-placeholder', !s.nature);
+      rebuildSchoolSelect(i);
       rebuildMajorSelect(i);
     }
   }
@@ -2365,8 +2356,6 @@ const VOL = (() => {
     els.scoreErr.hidden = !bad;
     els.scoreBox.classList.toggle('is-invalid', bad);
     els.score.setAttribute('aria-invalid', bad ? 'true' : 'false');
-    els.scopeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.volScope === state.scope)));
-    els.scopeHint.textContent = scopeHintText();
     a.slots.forEach(x => {
       const li = els.slotEls[x.i];
       li.classList.toggle('is-filled', x.filled);
@@ -2382,7 +2371,7 @@ const VOL = (() => {
     let extra = '';
     if (a.valid.length) extra += ` · 公办 ${pubN} · 民办 ${a.valid.length - pubN}`;
     if (a.dups.length) extra += ` · <span class="vol-count-dup">${a.dups.length} 个重复无效</span>`;
-    if (a.incomplete) extra += ` · ${a.incomplete} 个待选专业`;
+    if (a.incomplete) extra += ` · ${a.incomplete} 个未填完`;
     els.count.innerHTML = `已填 <b>${a.filledCount}</b> / 8${extra}`;
     els.result.innerHTML = resultHTML(a);
     renderSide(a);
@@ -2458,32 +2447,25 @@ const VOL = (() => {
     if (si.value < CONTROL_LINE) { setMsg(`低于 2026 省控线参考 ${CONTROL_LINE} 分，暂不生成草表；可以先手动了解各专业线，把精力放在提分上。`, 'error'); return; }
     const draft = makeDraft(si.value);
     if (!draft.length) { setMsg('当前条件下没有可生成的志愿，请检查分数。', 'error'); return; }
-    state.slots = Array.from({length: 8}, (_, i) => draft[i] ? {school: draft[i].school, major: draft[i].major} : {school: '', major: ''});
+    state.slots = Array.from({length: 8}, (_, i) => draft[i] ? {nature: draft[i].nature, school: draft[i].school, major: draft[i].major} : {nature: '', school: '', major: ''});
     cancelArmed(); copyFlash = false; focusSlot = null;
     save(); syncSlotsFromState(); updateAssessment();
-    const lowNote = state.scope === 'all' && draft.every(x => x.role !== 'PH') ? `；分数距公办高分档最低参考线超过 ${PUB_HIGH_REACH_GAP} 分，已省去该档并补入民办低分兜底` : '';
-    const scopeNote = state.scope === 'pub' ? '（仅公办范围）' : state.scope === 'pri' ? '（仅民办范围）' : '';
-    setMsg(`已按 2026/2025/2024 实际投档线${scopeNote}生成 ${draft.length} 个参考志愿：${draftSummary(draft)}${lowNote}。参考线高在前，可逐项调整。`, 'ok');
+    const lowNote = draft.every(x => x.role !== 'PH') ? `；分数距公办高分档最低参考线超过 ${PUB_HIGH_REACH_GAP} 分，已省去该档并补入民办低分兜底` : '';
+    setMsg(`已按 2026/2025/2024 实际投档线生成 ${draft.length} 个参考志愿：${draftSummary(draft)}${lowNote}。每个志愿的院校性质、院校、专业都已填好，可逐项调整。`, 'ok');
   }
   function onClear(){
     if (!hasSchoolDraft()) return;
     if (armed !== 'clear') {
       setArmed('clear');
-      setMsg('再点一次「清空志愿」会清掉 A–H 全部院校与专业（预估分和院校性质范围保留）。', 'info');
+      setMsg('再点一次「清空志愿」会清掉 A–H 全部院校性质、院校与专业（预估分保留）。', 'info');
       return;
     }
-    state.slots = Array.from({length: 8}, () => ({school: '', major: ''}));
+    state.slots = emptySlots();
     cancelArmed(); copyFlash = false; focusSlot = null;
     save(); syncSlotsFromState(); updateAssessment();
-    setMsg('已清空全部志愿，预估分和院校性质范围保留。', 'ok');
+    setMsg('已清空全部志愿，预估分保留。', 'ok');
   }
 
-  function rebuildSchoolOptions(){
-    for (let i = 0; i < 8; i++) {
-      els.schoolSel[i].innerHTML = schoolOptionsHTML(state.scope);
-      els.schoolSel[i].classList.add('is-placeholder');
-    }
-  }
   function showSlotDetail(i){
     if (!els) return;
     const opening = focusSlot !== i;
@@ -2507,7 +2489,7 @@ const VOL = (() => {
       setMsg('');                             // 分数一变，旧提示（含错误提示）不再适用
       // 分数一变，旧分数下的志愿全部清空；之后只有点击「生成参考草表」或手动选择才会重新有志愿
       if (hasSchoolDraft()) {
-        state.slots = Array.from({length: 8}, () => ({school: '', major: ''}));
+        state.slots = emptySlots();
         syncSlotsFromState();
         setMsg('预估分已修改，原志愿已自动清空。请点击「生成参考草表」或重新手动填报。', 'info');
       }
@@ -2520,10 +2502,22 @@ const VOL = (() => {
       }
     });
     root.addEventListener('change', e => {
+      const ns = e.target.closest('[data-vol-nature]');
+      if (ns) {
+        const i = Number(ns.dataset.volNature);
+        const next = normNature(ns.value);
+        if (state.slots[i].nature === next) { ns.classList.toggle('is-placeholder', !next); return; }
+        state.slots[i] = {nature: next, school: '', major: ''};   // 换了性质，原来的院校与专业不再适用
+        ns.classList.toggle('is-placeholder', !next);
+        cancelArmed(); copyFlash = false;
+        if (!els.msg.classList.contains('is-error')) setMsg('');
+        rebuildSchoolSelect(i); rebuildMajorSelect(i); save(); updateAssessment();
+        return;
+      }
       const ss = e.target.closest('[data-vol-school]');
       if (ss) {
         const i = Number(ss.dataset.volSchool);
-        state.slots[i] = {school: ss.value, major: ''};
+        state.slots[i] = {nature: state.slots[i].nature, school: ss.value, major: ''};
         ss.classList.toggle('is-placeholder', !ss.value);
         cancelArmed(); copyFlash = false;
         if (!els.msg.classList.contains('is-error')) setMsg('');
@@ -2557,21 +2551,6 @@ const VOL = (() => {
         showSlotDetail(Number(rowEl.dataset.slot));
         return;
       }
-      const scb = e.target.closest('[data-vol-scope]');
-      if (scb) {
-        const next = scb.dataset.volScope;
-        if (!SCOPE_NAMES[next] || next === state.scope) return;
-        const had = hasSchoolDraft();
-        state.scope = next;
-        cancelArmed(); copyFlash = false; focusSlot = null;
-        state.slots = Array.from({length: 8}, () => ({school: '', major: ''}));
-        rebuildSchoolOptions(); syncSlotsFromState();
-        save(); updateAssessment();
-        const st = scopeStats(next);
-        const desc = next === 'all' ? '全部院校（公办 + 民办）' : next === 'pub' ? '仅公办本科院校' : '仅民办/独立学院';
-        setMsg(`院校性质范围已切换为「${desc}」，可选 ${st.schools} 所院校、${st.majors} 个专业。${had ? '原志愿已自动清空，请重新选择或点击「生成参考草表」。' : ''}`, 'info');
-        return;
-      }
       if (e.target.closest('#volAuto')) { onAuto(); return; }
       if (e.target.closest('#volCopy')) { onCopy(); return; }
       if (e.target.closest('#volClear')) { onClear(); }
@@ -2582,9 +2561,8 @@ const VOL = (() => {
     const qa = s => Array.from(root.querySelectorAll(s));
     els = {
       score: q('#volScore'), scoreBox: q('#volScoreBox'), scoreErr: q('#volScoreErr'),
-      scopeBtns: qa('[data-vol-scope]'), scopeHint: q('#volScopeHint'),
       slotEls: qa('.vol-slot'),
-      schoolSel: qa('[data-vol-school]'), majorSel: qa('[data-vol-major]'), infoEls: qa('.vol-slot__info'),
+      natureSel: qa('[data-vol-nature]'), schoolSel: qa('[data-vol-school]'), majorSel: qa('[data-vol-major]'), infoEls: qa('.vol-slot__info'),
       count: q('#volCount'), auto: q('#volAuto'), autoLabel: q('#volAutoLabel'), copy: q('#volCopy'), clear: q('#volClear'),
       msg: q('#volMsg'), result: q('#volResult'), detail: q('#volDetail'), letterBtns: qa('[data-vol-detail]'), sr: q('#volSr')
     };
