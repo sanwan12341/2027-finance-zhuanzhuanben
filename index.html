@@ -136,7 +136,7 @@ button.list-row:active{background:var(--fill-2)}
 .list-row .chev{color:var(--label-3);flex:none;width:14px;height:14px;stroke-width:2.4}
 .chev{flex:none;width:14px;height:14px;color:var(--label-3);stroke-width:2.4}
 .m-main{display:block}
-.m-side{display:block}
+.list-row__side{display:flex;align-items:center;gap:8px;flex:none}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
 .list-row:focus-visible{outline-offset:-3px}
 
@@ -228,11 +228,21 @@ button.list-row:active{background:var(--fill-2)}
 .m-school{font-size:var(--text-headline);line-height:1.375rem;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .m-major{font-size:var(--text-subhead);line-height:1.25rem;color:var(--label-2);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .m-meta{font-size:var(--text-footnote);line-height:1.2rem;color:var(--label-2);margin-top:6px;font-variant-numeric:tabular-nums}
-.m-side{flex:none;text-align:right;min-width:68px}
-.m-score{display:block;font-size:var(--text-title-2);line-height:1.75rem;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--label)}
-.m-score span{font-size:var(--text-footnote);font-weight:600;color:var(--label-2);margin-left:1px;letter-spacing:0}
-.m-target{display:block;font-size:var(--text-caption-1);color:var(--label-2);margin-top:2px;font-variant-numeric:tabular-nums}
 .m-row .chev{margin-left:-2px}
+/* 显性分数：26 / 25 / 24 三年实际投档线（专业行右侧三列） */
+.rl{display:inline-flex;align-items:flex-end;gap:14px;flex:none}
+.rl-col{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:34px}
+.rl-col small{font-size:11px;line-height:1rem;font-weight:600;color:var(--label-2);letter-spacing:.01em;white-space:nowrap}
+.rl-col b{font-size:var(--text-headline);line-height:1.3rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--label);white-space:nowrap}
+.rl-col.is-empty b{color:var(--label-3);font-weight:600}
+@media (max-width:599px){
+  .m-row{flex-wrap:wrap;row-gap:8px}
+  .m-row .m-main{flex:1 1 100%}
+  .m-row .chev{margin-left:auto}
+  button.list-row.has-lines{flex-wrap:wrap;row-gap:8px}
+  button.list-row.has-lines > span:first-child{flex:1 1 100%}
+  button.list-row.has-lines .list-row__side{margin-left:auto}
+}
 .tag{font-size:var(--text-caption-2);line-height:0.9rem}
 .empty{padding:36px 16px;text-align:center;color:var(--label-2);font-size:var(--text-subhead)}
 
@@ -248,10 +258,11 @@ button.list-row:active{background:var(--fill-2)}
 .s-body{padding:14px 16px 16px}
 .s-name{font-size:var(--text-title-3);line-height:1.5625rem;font-weight:700;letter-spacing:-.01em}
 .s-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:var(--text-footnote);color:var(--label-2)}
-.s-foot{display:flex;align-items:baseline;justify-content:space-between;margin-top:12px}
-.s-pred{font-size:var(--text-headline);font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent-text)}
-.s-pred small{font-size:var(--text-footnote);font-weight:600;color:var(--label-2);margin-left:3px}
-.s-cnt{font-size:var(--text-footnote);color:var(--label-2)}
+.s-foot{display:grid;gap:6px;margin-top:12px;padding-top:10px;border-top:.5px solid var(--separator)}
+.s-lines-cap{font-size:var(--text-caption-1);line-height:1rem;color:var(--label-2)}
+.rl--ranges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;align-items:stretch}
+.rl--ranges .rl-col{align-items:flex-start;min-width:0}
+.rl--ranges .rl-col b{font-size:var(--text-title-3);line-height:1.5rem}
 
 /* ---------- 解读页 ---------- */
 .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:4px}
@@ -320,6 +331,20 @@ details.acc .acc-body p:last-child{margin-bottom:0}
 .d-seg .segmented{width:100%;display:flex}
 .d-seg .segmented button{flex:1}
 .d-hint{font-size:var(--text-caption-1);color:var(--label-2);text-align:center;margin-top:6px}
+.d-real-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 4px}
+.d-real{background:var(--bg-cell);border-radius:14px;padding:10px 10px 9px;min-width:0}
+.d-real.is-ref{background:rgba(0,122,255,.10);box-shadow:inset 0 0 0 1px rgba(0,122,255,.18)}
+.d-real small{display:block;font-size:var(--text-caption-2);line-height:1rem;font-weight:600;color:var(--label-2);white-space:nowrap}
+.d-real.is-ref small{color:var(--accent-text)}
+.d-real b{display:block;font-size:1.5rem;line-height:1.8rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+.d-real b i{font-style:normal;font-size:var(--text-caption-1);font-weight:600;color:var(--label-2);margin-left:2px;letter-spacing:0}
+.d-real em{display:block;font-style:normal;font-size:var(--text-caption-2);line-height:1.05rem;color:var(--label-2);margin-top:2px;white-space:nowrap}
+.d-real.is-empty b{color:var(--label-3)}
+.d-forecast-note{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--fill-2);font-size:var(--text-footnote);line-height:1.35rem;color:var(--label-2)}
+.d-forecast-note b{color:var(--label);font-weight:600}
+@media (prefers-color-scheme: dark){
+  .d-real.is-ref{background:rgba(10,132,255,.2);box-shadow:inset 0 0 0 1px rgba(10,132,255,.32)}
+}
 
 .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 18px}
 .kv{background:var(--bg-cell);border-radius:16px;padding:12px 14px}
@@ -1180,16 +1205,59 @@ const ICON = {
 const isPub = m => m.fee === 5200;
 const isNew = m => m.s26 == null;
 
+/* ---------- 显性分数口径：2026 / 2025 / 2024 年省教育考试院实际投档线 ----------
+   全站列表、卡片、榜单只显示这三年真实投档线，并只用它们排序；
+   模型预估分（m.pred / m.target / m.range / m.tier 与院校预估区间）不参与任何排序，
+   只在用户点开专业或院校后的详情里作为“预估建议分”参考显示。 */
+const LINE_YEARS = [2026, 2025, 2024];
+const lineOfYear = (m, y) => y === 2026 ? m.s26 : y === 2025 ? m.s25 : m.s24;
+const lineKey = (m, y) => { const v = lineOfYear(m, y); return v == null ? -1 : v; };   // 缺该年数据排最后
+function latestLine(m){
+  for (const y of LINE_YEARS) { const v = lineOfYear(m, y); if (v != null) return {year: y, value: v}; }
+  return null;
+}
+// 默认排序：2026 → 2025 → 2024 年实际投档线依次比较，全无数据的排最后，再按原始序号
+const cmpReal = (a, b) => lineKey(b, 2026) - lineKey(a, 2026) || lineKey(b, 2025) - lineKey(a, 2025) || lineKey(b, 2024) - lineKey(a, 2024) || a.no - b.no;
+// 某一年该校各财经类专业的实际投档线区间，如 "383–415"；该年全无数据返回 null
+function realRange(list, y){
+  const vs = list.map(m => lineOfYear(m, y)).filter(v => v != null);
+  if (!vs.length) return null;
+  const lo = Math.min(...vs), hi = Math.max(...vs);
+  return lo === hi ? String(lo) : `${lo}–${hi}`;
+}
+const rangeV = v => v == null ? '—' : `${v}<small>分</small>`;
+// 专业行显性分数：26 / 25 / 24 三年实际投档线（缺数据如实显示 —）
+function realLinesHTML(m){
+  return `<span class="rl" role="group" aria-label="近三年实际投档线：${LINE_YEARS.map(y => `${y}年${lineOfYear(m, y) ?? '无数据'}`).join('，')}">` +
+    LINE_YEARS.map(y => {
+      const v = lineOfYear(m, y);
+      return `<span class="rl-col${v == null ? ' is-empty' : ''}"><small>${String(y).slice(2)}年</small><b>${v == null ? '—' : v}</b></span>`;
+    }).join('') + `</span>`;
+}
+// 院校卡片显性分数：26 / 25 / 24 三年该校财经类专业实际投档线区间
+function schoolLinesHTML(s){
+  return `<span class="rl rl--ranges" role="group" aria-label="近三年实际投档线区间">` +
+    LINE_YEARS.map(y => {
+      const v = realRange(s.majorsList, y);
+      return `<span class="rl-col${v == null ? ' is-empty' : ''}"><small>${String(y).slice(2)}年</small><b>${v == null ? '—' : v}</b></span>`;
+    }).join('') + `</span>`;
+}
+// 院校排序键：该校各专业“最近一年可用实际投档线”的最高分（完全不看预估分）
+function schoolRealKey(s){
+  let best = -1;
+  for (const m of s.majorsList) { const r = latestLine(m); if (r && r.value > best) best = r.value; }
+  return best;
+}
+
 /* ---------- 概览 ---------- */
 function renderOverview(){
   const el = $('#screen-overview');
-  const max = M.reduce((a,b)=> b.pred > a.pred ? b : a, M[0]);
-  const top = M.slice().sort((a,b)=> b.pred - a.pred).slice(0,5);
+  const top = M.slice().sort(cmpReal).slice(0,5);
   el.innerHTML = `
   <header class="page-head">
     <p class="eyebrow">江苏专转本 · 财经类</p>
     <h1 class="t-large-title" id="h-overview">2027 招生与分数</h1>
-    <p class="sub">31 所院校 · 60 个专业 · 预估基于 25/26 年投档线与 27 年计划</p>
+    <p class="sub">31 所院校 · 60 个专业 · 分数为 2026 / 2025 / 2024 年实际投档线，点开专业可看预估建议分</p>
   </header>
 
   <div class="hero">
@@ -1219,10 +1287,10 @@ function renderOverview(){
     </div>
   </div>
 
-  <div class="section-head"><h2>预估线最高的专业</h2><button class="more" type="button" data-goto="majors">全部 60 个 →</button></div>
+  <div class="section-head"><h2>2026 年投档线最高的专业</h2><button class="more" type="button" data-goto="majors">全部 60 个 →</button></div>
   <div class="list" role="list">
     ${top.map((m,i)=>{const idx=M.indexOf(m);return `
-      <button class="list-row" type="button" data-major="${idx}" role="listitem">
+      <button class="list-row has-lines" type="button" data-major="${idx}" role="listitem">
         <span style="display:flex;align-items:center;gap:12px;min-width:0">
           <span class="t-title-3 num" style="width:22px;color:var(--label-2);font-weight:700">${i+1}</span>
           <span style="min-width:0">
@@ -1230,27 +1298,19 @@ function renderOverview(){
             <span class="t-subhead secondary">${esc(m.major)} · ${isPub(m)?'公办':'民办'}</span>
           </span>
         </span>
-        <span style="display:flex;align-items:center;gap:8px;flex:none">
-          <span style="text-align:right"><span class="t-title-2 num" style="font-weight:700;display:block">${m.pred}<span class="t-footnote secondary">分</span></span><span class="t-caption secondary">目标 ${m.target}</span></span>
+        <span class="list-row__side">
+          ${realLinesHTML(m)}
           ${ICON.chev}
         </span>
       </button>`}).join('')}
   </div>
 
-  <div class="section-head"><h2>三情景宏观假设</h2></div>
-  <div class="tri" aria-label="三情景">
-    <div class="cell"><div class="name">保守</div><div class="adj num">${DATA.meta.scenarios.cons.adj.toFixed(1)}</div><div class="who">报名 ${fmt(DATA.meta.scenarios.cons.applicants)}</div></div>
-    <div class="cell on"><div class="name">中性 · 主推</div><div class="adj num">${DATA.meta.scenarios.neu.adj.toFixed(1)}</div><div class="who">报名 ${fmt(DATA.meta.scenarios.neu.applicants)}</div></div>
-    <div class="cell"><div class="name">乐观</div><div class="adj num">${DATA.meta.scenarios.opt.adj.toFixed(1)}</div><div class="who">报名 ${fmt(DATA.meta.scenarios.opt.applicants)}</div></div>
-  </div>
-  <p class="tri-note">数值为 2027 年相对 2026 年的宏观调整分（报名人数为估测）。主表预估线采用中性情景。</p>
-
-  <p class="footnote">预估线为模型测算，不是官方投档线。计划、学费、外语要求以 2027 官方附件为准；历年分数已与省考试院投档线逐条核验。</p>
+  <p class="footnote">列表分数为江苏省教育考试院公布的 2026、2025、2024 年财经类平行志愿投档线（院校专业口径）；「—」表示该年无投档数据。预估建议分只在点开专业后显示，仅供参考，不参与排序。计划、学费、外语要求以 2027 官方附件为准。</p>
   <div style="height:8px"></div>`;
 }
 
 /* ---------- 专业 ---------- */
-const mstate = {q:'', filter:'all', sort:'pred'};
+const mstate = {q:'', filter:'all', sort:'s26'};
 function filteredMajors(){
   let arr = M.slice();
   if (mstate.filter === 'pub') arr = arr.filter(isPub);
@@ -1259,10 +1319,14 @@ function filteredMajors(){
   const q = mstate.q.trim().toLowerCase();
   if (q) arr = arr.filter(m => (m.school + ' ' + m.major + ' ' + m.city + ' ' + m.tier).toLowerCase().includes(q));
   const s = mstate.sort;
-  if (s === 'pred') arr.sort((a,b)=> b.pred - a.pred || a.no - b.no);
-  else if (s === 's26') arr.sort((a,b)=> (b.s26 ?? -1) - (a.s26 ?? -1) || b.pred - a.pred);
-  else if (s === 'plan') arr.sort((a,b)=> b.p27 - a.p27 || b.pred - a.pred);
-  else if (s === 'chg') arr.sort((a,b)=> b.chg - a.chg || b.pred - a.pred);
+  // 排序只使用 2026 / 2025 / 2024 实际投档线、招生计划与计划变化；预估分不参与任何排序
+  if (s === 's26' || s === 's25' || s === 's24') {
+    const y = 2000 + Number(s.slice(1));      // 's26' → 2026
+    arr.sort((a,b)=> lineKey(b, y) - lineKey(a, y) || cmpReal(a, b));
+  }
+  else if (s === 'plan') arr.sort((a,b)=> b.p27 - a.p27 || cmpReal(a, b));
+  else if (s === 'chg') arr.sort((a,b)=> b.chg - a.chg || cmpReal(a, b));
+  else arr.sort(cmpReal);
   return arr;
 }
 function majorRowHTML(m){
@@ -1273,14 +1337,14 @@ function majorRowHTML(m){
       <span class="m-major">${esc(m.major)} ${isNew(m)?'<span class="badge badge-new">新增</span>':''} ${m.lang==='限英语'?'<span class="tag secondary">限英语</span>':''}</span>
       <span class="m-meta">27计划 ${m.p27} 人 · 学费 ${fmt(m.fee)}${isNew(m)?' · 首年招生':''}</span>
     </span>
-    <span class="m-side"><span class="m-score">${m.pred}<span>分</span></span><span class="m-target">目标 ${m.target}</span></span>
+    ${realLinesHTML(m)}
     ${ICON.chev}
   </button>`;
 }
 function renderMajors(){
   const el = $('#screen-majors');
   el.innerHTML = `
-  <header class="page-head"><h1 class="t-large-title" id="h-majors">专业</h1><p class="sub">按中性预估线排序 · 点击查看分数拆解</p></header>
+  <header class="page-head"><h1 class="t-large-title" id="h-majors">专业</h1><p class="sub">按 2026 年实际投档线排序 · 分数为 26 / 25 / 24 年官方投档线，点开可看预估建议分</p></header>
   <div class="search">${ICON.search}<input id="mSearch" type="search" placeholder="搜索院校、专业或城市" aria-label="搜索专业" autocomplete="off" enterkeyhint="search"><button class="clear" id="mClear" type="button" aria-label="清空搜索">${ICON.x}</button></div>
   <div class="segmented" id="mFilter" role="group" aria-label="筛选办学性质">
     <button type="button" data-f="all" aria-pressed="true">全部</button>
@@ -1292,11 +1356,11 @@ function renderMajors(){
     <span class="count" id="mCount"></span>
     <span class="select-wrap"><label class="visually-hidden" for="mSort" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">排序</label>
       <select id="mSort" aria-label="排序方式">
-        <option value="pred">按预估线</option><option value="s26">按26年分数</option><option value="plan">按27计划</option><option value="chg">按计划变化</option>
+        <option value="s26">按26年投档线</option><option value="s25">按25年投档线</option><option value="s24">按24年投档线</option><option value="plan">按27计划</option><option value="chg">按计划变化</option>
       </select>${ICON.down}</span>
   </div>
   <div class="list" id="mList"></div>
-  <p class="footnote">预估线为中性情景模型测算，非官方投档线。点击任意专业查看 保守/中性/乐观 三情景与因子拆解。</p>
+  <p class="footnote">列表右侧三列为 2026、2025、2024 年省教育考试院实际投档线（「—」表示该年无投档数据），排序只用实际投档线、招生计划与计划变化；预估建议分只在点开专业后显示，仅供参考，不参与排序。</p>
   <div style="height:8px"></div>`;
   const inp = $('#mSearch'), clearBtn = $('#mClear');
   const paint = () => {
@@ -1331,6 +1395,7 @@ function renderSchools(){
   </div>
   <div class="toolbar-row"><span class="count" id="sCount"></span></div>
   <div class="school-grid" id="sList"></div>
+  <p class="footnote">卡片分数为该校财经类专业 2026、2025、2024 年省教育考试院实际投档线区间；「—」表示该年无投档数据。院校按公办在前、民办在后分组，组内按最近一年实际投档线从高到低排列；预估区间只在点开院校后作为参考显示，不参与排序。</p>
   <p class="footnote">宿舍图片来自公开资料（第三方站点/官网），仅作参考；宿舍条件以学校最新公布为准。7 所院校暂无可核实的实拍图。</p>
   <div style="height:8px"></div>`;
   const inp = $('#sSearch'), clearBtn = $('#sClear');
@@ -1340,6 +1405,12 @@ function renderSchools(){
     else if (sstate.filter === 'pri') arr = arr.filter(s => !s.nature.includes('公办'));
     const q = sstate.q.trim().toLowerCase();
     if (q) arr = arr.filter(s => (s.name + ' ' + s.city + ' ' + s.nature).toLowerCase().includes(q));
+    // 预估分不参与排序：公办在前、民办在后分组后，组内按最近一年实际投档线从高到低
+    arr.sort((a, b) => {
+      const pa = a.nature.includes('公办'), pb = b.nature.includes('公办');
+      if (pa !== pb) return pa ? -1 : 1;
+      return schoolRealKey(b) - schoolRealKey(a) || a.name.localeCompare(b.name, 'zh-Hans-CN');
+    });
     $('#sCount').textContent = `共 ${arr.length} 所院校`;
     clearBtn.classList.toggle('show', sstate.q.length > 0);
     $('#sList').innerHTML = arr.length ? arr.map(s => {
@@ -1348,8 +1419,8 @@ function renderSchools(){
         <div class="s-media">${im ? `<img src="${im}" alt="${esc(s.name)}宿舍实拍图" loading="lazy" decoding="async">` : `<div class="s-ph">${ICON.photo}暂无实拍图</div>`}</div>
         <div class="s-body">
           <div class="s-name">${esc(s.name)}</div>
-          <div class="s-meta"><span class="badge ${s.nature.includes('公办')?'badge-pub':'badge-pri'}">${esc(s.nature)}</span><span>${esc(s.city)}</span></div>
-          <div class="s-foot"><span class="s-pred">${esc(s.predRange)}<small>分</small></span><span class="s-cnt">${s.majorsList.length} 个财经专业</span></div>
+          <div class="s-meta"><span class="badge ${s.nature.includes('公办')?'badge-pub':'badge-pri'}">${esc(s.nature)}</span><span>${esc(s.city)}</span><span>${s.majorsList.length} 个财经专业</span></div>
+          <div class="s-foot"><span class="s-lines-cap">近三年实际投档线区间（分）</span>${schoolLinesHTML(s)}</div>
         </div>
       </button>`;
     }).join('') : `<div class="empty" style="grid-column:1/-1">没有匹配的院校<br>换个关键词试试</div>`;
@@ -1369,7 +1440,7 @@ function renderMethod(){
   const el = $('#screen-method');
   const m = MT.metrics;
   el.innerHTML = `
-  <header class="page-head"><h1 class="t-large-title" id="h-method">解读</h1><p class="sub">预测怎么来的，准不准，数据从哪来</p></header>
+  <header class="page-head"><h1 class="t-large-title" id="h-method">解读</h1><p class="sub">预估怎么来的，准不准，数据从哪来 · 列表与卡片只以近三年实际投档线为显性分数</p></header>
 
   <div class="metrics">
     <div class="metric"><div class="k">回测平均误差 MAE</div><div class="v">${m.mae.toFixed(2)}<small>分</small></div></div>
@@ -1414,6 +1485,13 @@ function renderMethod(){
       <summary>${esc(b.title)}${ICON.chev}</summary>
       <div class="acc-body">${b.bullets.map(x => `<p>${esc(x)}</p>`).join('')}</div>
     </details>`).join('')}
+  <div class="section-head"><h2>预估模型的宏观情景假设</h2></div>
+  <div class="tri" aria-label="三情景">
+    <div class="cell"><div class="name">保守</div><div class="adj num">${DATA.meta.scenarios.cons.adj.toFixed(1)}</div><div class="who">报名 ${fmt(DATA.meta.scenarios.cons.applicants)}</div></div>
+    <div class="cell on"><div class="name">中性 · 主推</div><div class="adj num">${DATA.meta.scenarios.neu.adj.toFixed(1)}</div><div class="who">报名 ${fmt(DATA.meta.scenarios.neu.applicants)}</div></div>
+    <div class="cell"><div class="name">乐观</div><div class="adj num">${DATA.meta.scenarios.opt.adj.toFixed(1)}</div><div class="who">报名 ${fmt(DATA.meta.scenarios.opt.applicants)}</div></div>
+  </div>
+  <p class="tri-note">数值为 2027 年相对 2026 年的宏观调整分（报名人数为估测）。模型据此给出每个专业的预估建议分，只在点开专业后的详情里显示，不参与任何列表排序。</p>
   <p class="footnote">以上为模型测算，不构成录取承诺；填报请结合当年一分一段表、位次与官方招生章程。</p>
   <div style="height:8px"></div>`;
 }
@@ -1454,7 +1532,6 @@ function badgeHTML(m){
   const parts = [];
   if (isNew(m)) parts.push('<span class="badge badge-new">首年新增</span>');
   parts.push(`<span class="badge ${isPub(m)?'badge-pub':'badge-pri'}">${isPub(m)?'公办本科':'民办/独立学院'}</span>`);
-  parts.push(`<span class="badge badge-pub" style="background:var(--fill-2);color:var(--label-2)">${esc(m.tier)}</span>`);
   if (m.lang === '限英语') parts.push('<span class="badge badge-pub" style="background:var(--fill-2);color:var(--label-2)">限英语</span>');
   return parts.join('');
 }
@@ -1466,12 +1543,30 @@ function renderMajorSheet(idx, focusBack){
     if (!isFinite(n)) return esc(v);
     return (n > 0 ? '+' : '') + n;
   };
+  // 点开后才显示：先看三年正式投档线，再看模型给出的预估建议分
+  const latest = latestLine(m);
+  const realCards = LINE_YEARS.map(y => {
+    const v = lineOfYear(m, y);
+    return `<div class="d-real${v == null ? ' is-empty' : ''}${latest && latest.year === y ? ' is-ref' : ''}"><small>${y} 年投档线</small><b>${v != null ? v + '<i>分</i>' : '—'}</b><em>${v != null ? '官方实际投档线' : '当年无数据'}</em></div>`;
+  }).join('');
   const html = `
     <div class="d-head">
       <div class="d-school">${esc(m.school)} · ${esc(m.city)}</div>
       <h2 class="d-major">${esc(m.major)}</h2>
       <div class="d-badges">${badgeHTML(m)}</div>
     </div>
+
+    <div class="block-title">近三年实际投档线（省教育考试院公布）</div>
+    <div class="d-real-grid">${realCards}</div>
+
+    <div class="grid2" style="margin-top:12px">
+      <div class="kv"><div class="k">27 年计划</div><div class="v">${m.p27}<small>人</small></div></div>
+      <div class="kv"><div class="k">计划变化（27 vs 26）</div><div class="v">${m.chg>0?'+':''}${m.chg}<small>人</small></div></div>
+      <div class="kv"><div class="k">学费</div><div class="v">${fmt(m.fee)}<small>元/年</small></div></div>
+      <div class="kv"><div class="k">应试外语语种</div><div class="v" style="font-size:var(--text-subhead)">${esc(m.lang)}</div></div>
+    </div>
+
+    <div class="block-title">预估建议分（模型测算 · 仅供参考，不参与排序）</div>
     <div class="d-scorecard">
       <div class="d-sc-row">
         <div><div class="d-big-label">27 年预估线</div><div class="d-big num" id="dBig">${m.pred}<span>分</span></div></div>
@@ -1483,19 +1578,10 @@ function renderMajorSheet(idx, focusBack){
         <button type="button" data-sc="neu" aria-pressed="true">中性 ${f.neu ?? '—'}</button>
         <button type="button" data-sc="opt" aria-pressed="false">乐观 ${f.opt ?? '—'}</button>
       </div></div>
-      <div class="d-hint">三情景仅在宏观调整上不同；建议目标分按中性情景设定</div>
+      <div class="d-hint">三情景仅在宏观调整上不同；建议目标分按中性情景设定。预估分不参与列表排序。</div>
     </div>
 
-    <div class="grid2">
-      <div class="kv"><div class="k">26 年投档线</div><div class="v">${m.s26 ?? '—'}${m.s26!=null?'<small>分</small>':''}</div></div>
-      <div class="kv"><div class="k">25 年投档线</div><div class="v">${m.s25 ?? '—'}${m.s25!=null?'<small>分</small>':''}</div></div>
-      <div class="kv"><div class="k">27 年计划</div><div class="v">${m.p27}<small>人</small></div></div>
-      <div class="kv"><div class="k">计划变化（27 vs 26）</div><div class="v">${m.chg>0?'+':''}${m.chg}<small>人</small></div></div>
-      <div class="kv"><div class="k">学费</div><div class="v">${fmt(m.fee)}<small>元/年</small></div></div>
-      <div class="kv"><div class="k">应试外语语种</div><div class="v" style="font-size:var(--text-subhead)">${esc(m.lang)}</div></div>
-    </div>
-
-    <div class="block-title">分数拆解</div>
+    <div class="block-title">预估分数拆解</div>
     <div class="list plain">
       <div class="fact"><span class="fk">26 年基准分</span><span class="fv">${m.s26 ?? '—'}</span></div>
       <div class="fact"><span class="fk">分段漂移</span><span class="fv">${grade(f.drift)}</span></div>
@@ -1515,7 +1601,7 @@ function renderMajorSheet(idx, focusBack){
       <button class="btn btn-tinted" type="button" data-go-school="${esc(m.school)}">院校详情</button>
       ${m.url ? `<a class="btn btn-prominent" href="${esc(m.url)}" target="_blank" rel="noopener">${ICON.ext}访问官网</a>`:''}
     </div>
-    <p class="footnote" style="text-align:center">预估线为模型测算，非官方投档线。</p>
+    <p class="footnote" style="text-align:center">实际投档线为省教育考试院公布的 2026、2025、2024 年数据；预估线、建议目标分为模型测算，非官方投档线，不参与任何排序。</p>
   `;
   openSheet(html);
   const big = $('#dBig');
@@ -1532,12 +1618,12 @@ function renderSchoolSheet(name){
   const a = s.advice || {};
   const imgs = s.images || [];
   const GAL = (s.gallery && s.gallery.length) ? s.gallery : [{k:'dorm', t:'寝室实拍', imgs: imgs}];
-  const majors = s.majorsList.slice().sort((x,y)=> y.pred - x.pred);
+  const majors = s.majorsList.slice().sort(cmpReal);
   const html = `
     <div class="d-head">
       <div class="d-school">${esc(s.city)}</div>
       <h2 class="d-major" style="font-size:var(--text-title-2)">${esc(s.name)}</h2>
-      <div class="d-badges"><span class="badge ${s.nature.includes('公办')?'badge-pub':'badge-pri'}">${esc(s.nature)}</span>${a.tier?`<span class="badge badge-pub" style="background:var(--fill-2);color:var(--label-2)">${esc(a.tier)}</span>`:''}</div>
+      <div class="d-badges"><span class="badge ${s.nature.includes('公办')?'badge-pub':'badge-pri'}">${esc(s.nature)}</span></div>
     </div>
 
     <div class="d-gallery">
@@ -1548,13 +1634,14 @@ function renderSchoolSheet(name){
     </div>
 
     <div class="grid2">
-      <div class="kv"><div class="k">27 年预估区间</div><div class="v" style="font-size:var(--text-headline)">${esc(s.predRange)}<small>分</small></div></div>
-      <div class="kv"><div class="k">建议目标区间</div><div class="v" style="font-size:var(--text-headline)">${esc(a.targetRange || '—')}</div></div>
-      <div class="kv"><div class="k">26 年分数区间</div><div class="v" style="font-size:var(--text-headline)">${esc(a.s26 || '—')}</div></div>
+      <div class="kv"><div class="k">2026 年投档线区间</div><div class="v" style="font-size:var(--text-headline)">${rangeV(realRange(majors, 2026))}</div></div>
+      <div class="kv"><div class="k">2025 年投档线区间</div><div class="v" style="font-size:var(--text-headline)">${rangeV(realRange(majors, 2025))}</div></div>
+      <div class="kv"><div class="k">2024 年投档线区间</div><div class="v" style="font-size:var(--text-headline)">${rangeV(realRange(majors, 2024))}</div></div>
       <div class="kv"><div class="k">27 / 26 计划</div><div class="v" style="font-size:var(--text-headline)">${esc(a.plan || '—')}${a.chg && a.chg!=='0' && a.chg!=='+0' ? `<small>（${esc(a.chg)}）</small>`:''}</div></div>
     </div>
 
     ${a.hint ? `<div class="prose"><div class="pk">报考提示</div><div class="pv">${esc(a.hint)}</div></div>`:''}
+    ${s.predRange ? `<div class="d-forecast-note"><b>模型预估（仅供参考，不参与排序）</b>：27 年预估区间 ${esc(s.predRange)} 分${a.targetRange ? ` · 建议目标区间 ${esc(a.targetRange)} 分` : ''}${a.tier ? ` · ${esc(a.tier)}` : ''}。点开下方任一专业可看预估建议分与拆解。</div>` : ''}
 
     <div class="block-title">校区地址</div>
     <div class="prose"><div class="pv">${esc(s.full.addr || s.addrBrief || '—')}</div></div>
@@ -1565,11 +1652,11 @@ function renderSchoolSheet(name){
 
     <div class="block-title">财经类专业（${majors.length}）</div>
     <div class="list d-schoollist">${majors.map(m => {
-      const idx = M.indexOf(m);
+      const idx = M.findIndex(x => x.school === m.school && x.major === m.major);
       return `<button class="m-row" type="button" data-major="${idx}">
         <span class="m-main"><span class="m-school" style="font-size:var(--text-headline)">${esc(m.major)} ${isNew(m)?'<span class="badge badge-new">新增</span>':''}</span>
-        <span class="m-meta">27计划 ${m.p27} 人 · ${esc(m.tier)}</span></span>
-        <span class="m-side"><span class="m-score">${m.pred}<span>分</span></span><span class="m-target">目标 ${m.target}</span></span>${ICON.chev}
+        <span class="m-meta">27计划 ${m.p27} 人 · 学费 ${fmt(m.fee)} 元/年</span></span>
+        ${realLinesHTML(m)}${ICON.chev}
       </button>`;
     }).join('')}</div>
 
@@ -1577,6 +1664,7 @@ function renderSchoolSheet(name){
       ${s.url ? `<a class="btn btn-prominent" href="${esc(s.url)}" target="_blank" rel="noopener">${ICON.ext}访问官网</a>`:''}
       <button class="btn btn-tinted" type="button" data-goto-majors="1">查看全部专业</button>
     </div>
+    <p class="footnote" style="text-align:center">各专业右侧三列为 2026、2025、2024 年实际投档线；模型预估区间与建议分仅供参考，不参与排序。</p>
     <p class="footnote" style="text-align:center">${esc(s.verify || '') ? '官网核验：' + esc(s.verify) + ' · ' : ''}宿舍条件随楼栋/校区变化，以学校最新公布为准。</p>
   `;
   openSheet(html);
